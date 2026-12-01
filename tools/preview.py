@@ -22,6 +22,8 @@ CELL_ASPECT_AR = AR
 RAMP_ASCII = ['·', '.', ':', '-', '~', '*', '+', '=', '%', '@', '#']
 RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥']
 RAMP = RAMP_ASCII
+INK_LO, INK_HI = 0.16, 0.62   # must match assets/app.js
+TONE_LO, TONE_SPAN = 0.22, 0.62
 DENSITY = 1.0
 
 STOPS = ['#3d1631', '#70244f', '#ab3c72', '#dc6395', '#ff92b3', '#ffc3d4', '#ffe8d8']
@@ -78,8 +80,9 @@ def main():
     ap.add_argument("--e", type=float, default=1.45, help="density exponent")
     ap.add_argument("--g", type=float, default=2.00, help="density gain")
     ap.add_argument("--skip", type=float, default=0.13)
-    ap.add_argument("--edge", type=float, default=0.30)
+    ap.add_argument("--edge", type=float, default=0.32)
     ap.add_argument("--ctone", type=float, default=0.86)
+    ap.add_argument("--band", default="", help="lo,hi — compress every cell into this ink band")
     ap.add_argument("--amin", type=float, default=0.42, help="alpha floor for thin glyphs")
     ap.add_argument("--out", default="data/preview.png")
     ap.add_argument("--size", default="1400x900")
@@ -142,7 +145,10 @@ def main():
                 ts = ts * ts * (3 - 2 * ts)      # smoothstep: real blacks, real whites
             else:
                 ts = tone
-            dens = min(0.95, ts * args.g + ed * args.edge)
+            # same rule as the engine: the photograph ranks the cell, and the
+            # rank is placed inside a fixed ink band
+            rank = max(0.0, min(1.0, (ts - TONE_LO) / TONE_SPAN + ed * args.edge))
+            dens = INK_LO + (INK_HI - INK_LO) * rank
 
             dv = dens + (h1 - 0.5) * 0.9 / len(RAMP)
             idx = min(len(RAMP) - 1, max(0, int(dv * len(RAMP) * 0.999)))

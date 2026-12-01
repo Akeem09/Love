@@ -180,8 +180,14 @@ it is written into the reveal surface — drawn exactly once, never redrawn.
 
 **One ink.** Every character is `#ffffff` at full opacity, and the canvas is the
 only thing on the page — no scrim, no scanlines, no grain, no vignette, no bloom,
-no glow, no shadow. Tone comes from *which glyph* was chosen, and from nothing
-else. The page stays pure black even while she assembles. The ramp is
+no glow, no shadow.
+
+And every character's *weight* is confined to a narrow band — `INK_LO = 0.16` to
+`INK_HI = 0.62` in `app.js`. The photograph only ranks one cell against another
+inside that band; it can never push a cheek or a forehead to a solid glyph, which
+is what used to make parts of her face look lit from inside. Raise `INK_HI` and
+the portrait gains contrast and blowout; lower it and it flattens into an even
+stipple. The ramp is
 ordered by measured ink coverage (`· . : - ~ * + = % @ #`, lightest to densest),
 so a brighter cell is always a denser character.
 
