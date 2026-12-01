@@ -58,6 +58,8 @@ dial it in before you commit. Useful flags:
 | `--crop x0,y0,x1,y1` | manual crop in fractions, if framing is stubborn |
 | `--gamma`, `--contrast` | brightness and the S-curve |
 | `--local-gain` | local contrast — raise it if her face looks flat |
+| `--anchor` | centres her skin on mid-grey; the fix for a soft, evenly-lit selfie |
+| `--detail-radius` | scale of the local contrast — larger means structure, not skin texture |
 | `--vignette` | how hard the edges fall into darkness |
 | `--flip` | mirror, sometimes better |
 
