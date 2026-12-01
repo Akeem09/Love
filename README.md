@@ -1,189 +1,221 @@
-# for you ♥
+# for Anu ♡
 
-A birthday page. Her face, re-drawn out of hearts and sparkles, saying *I love you*
-in fifty languages — while petals drift, the portrait breathes with a heartbeat,
-a letter types itself out, and the whole thing ends in confetti and **Happy Birthday**.
+A birthday present that is not a card and not a slideshow. Her photograph is
+broken into a grid of light values, and the browser draws that grid back —
+**eight thousand characters, one at a time**, each flying in from the dark,
+until her face is standing there in white on black.
 
-Plain HTML, CSS and canvas. No build step, no libraries, no backend.
-It is a folder of files, so it can live on GitHub Pages for free.
+Then the languages arrive. Then the letter.
+
+Plain HTML, CSS and canvas. No build step, no frameworks, no backend, no
+network calls at runtime except the two Google Fonts. It is a folder of files,
+so it lives on GitHub Pages for free.
 
 ```
-index.html              the gift
-make-portrait.html      ← you run this once: her photo → the portrait
+index.html              the experience
+make-portrait.html      run once: her photo → the portrait
 assets/
-  config.js             ← you edit this: her name, the letter, the song
-  portrait.js           the baked portrait (numbers only, no photograph)
-  app.js                the engine
-  style.css             the evening dress
-tools/                  optional command-line versions of the same thing
+  config.js             ← the only file you normally edit
+  portrait.js           the baked portrait (numbers only — never the photo)
+  app.js                the engine: baking, particles, scenes
+  style.css             the look
+tools/
+  photo_to_ascii.py     command-line baker (same result as the HTML one)
+  preview.py            renders a still PNG of what the canvas will draw
+  check.py              pre-flight check
 ```
 
 ---
 
-## 1 · Put her face in
+## 1 · Run it locally
 
-The page never loads a photograph — it draws a **grid of numbers** that the
-browser rebuilds out of hearts. Two ways to produce that grid. Pick one.
-
-### The easy way (no installation)
-
-1. Open **`make-portrait.html`** in your browser — double-click it, or visit
-   `https://<your-username>.github.io/<repo>/make-portrait.html`.
-2. Drop her photo on it. Front-facing, evenly lit, roughly head-and-shoulders.
-3. Drag **zoom** until her face fills the frame, then trim **brightness** and
-   **vignette** until the background melts into black.
-4. Click **download portrait.js** and put that file in `assets/`, replacing
-   the one that is there.
-
-Nothing is uploaded. The photo is read by your own browser and thrown away;
-the downloaded file contains only brightness values.
-
-### The precise way (Python, better tonality control)
+No installation:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install pillow numpy
+cd Love
+python3 -m http.server 8080
+# open http://localhost:8080
+```
+
+Opening `index.html` directly also works, but browsers block `file://` for some
+audio autoplay — the local server avoids surprises.
+
+---
+
+## 2 · Put her face in
+
+The page **never loads a photograph**. It loads a grid of numbers, and redraws
+the photograph from them. Nothing about her face is stored as an image.
+
+### The easy way — in the browser
+
+1. Open `make-portrait.html` (double-click it).
+2. Drop her photo onto the page. It is processed locally; nothing is uploaded.
+3. Nudge the crop until her eyes sit on the upper third, and the top of her
+   hair and her shoulders are both in frame.
+4. Press **save**, and put the downloaded `portrait.js` into `assets/`.
+
+### The command line
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install pillow numpy
 
 .venv/bin/python tools/photo_to_ascii.py her.jpg \
-    --rows 68 --aspect 0.82 --zoom 1.45 --focus-y 0.42 --preview
+  --rows 96 --aspect 0.70 --crop 0.29,0.035,0.71,0.915 \
+  --blur 1.2 --detail-radius 5 --local 2.0 --local-gain 1.8 \
+  --anchor 1.25 --gamma 1.0 --contrast 1.2 --vignette 1.05 \
+  --source-label "anuuu"
+
+.venv/bin/python tools/preview.py            # a still PNG of the result
 ```
 
-Add `--preview` to print the portrait as text in your terminal, so you can
-dial it in before you commit. Useful flags:
+`--crop x0,y0,x1,y1` is in fractions of the photo. `--anchor` is the one that
+matters: it centres her skin on mid-grey, and without it a softly lit face goes
+uniformly white and the portrait turns into a blob.
 
-| flag | what it does |
-| --- | --- |
-| `--rows` | detail. 60–75 is the sweet spot; 90 gets fragile |
-| `--zoom`, `--focus-y` | how tightly to frame her face |
-| `--crop x0,y0,x1,y1` | manual crop in fractions, if framing is stubborn |
-| `--gamma`, `--contrast` | brightness and the S-curve |
-| `--local-gain` | local contrast — raise it if her face looks flat |
-| `--anchor` | centres her skin on mid-grey; the fix for a soft, evenly-lit selfie |
-| `--detail-radius` | scale of the local contrast — larger means structure, not skin texture |
-| `--vignette` | how hard the edges fall into darkness |
-| `--flip` | mirror, sometimes better |
-
-`tools/preview.py` renders a still PNG of the final look (`data/preview.png`)
-so you can see the hearts before opening the site.
-
-> **Before you send the link:** run `python3 tools/check.py`. It refuses to
-> pass while the stand-in face is still in place, or the song is missing.
-> While the stand-in is loaded, the page shows a small amber "stand-in face"
-> pill — it disappears on its own once her photo is baked in.
+**Keep the photograph out of the repository.** `data/` is in `.gitignore`; the
+baker writes `assets/portrait.js`, and that file contains numbers and a label,
+nothing else.
 
 ---
 
-## 2 · Make it hers
+## 3 · Portrait resolution
 
-Everything you need to change is in **`assets/config.js`**:
+The grid is baked, so resolution is a baking choice, not a runtime one.
+
+| `--rows` | feel |
+|---|---|
+| 60–72 | chunky, poster-like, very legible on phones |
+| **96** | the default — detailed enough for eyes, brows and lips |
+| 120+ | almost photographic, heavy on a low-end phone |
+
+The engine drops to **every other character** automatically when the viewport is
+narrower than 640 px or shorter than 560 px — half the characters, twice the
+size, same face. That's `stride` in `app.js`.
+
+To change the character ramp, edit `assets/config.js`:
 
 ```js
-herName: "Aarohi",                     // the finale says "Happy Birthday, Aarohi"
-
-letter: [                              // typed under the portrait
-  "every language has a way of saying it,",
-  "and every one of them is about you.",
-  "I love you — in all of them, always.",
-  "happy birthday, my favourite person. ♥",
-],
-
-finaleTitle: "Happy Birthday",
-finaleLine:  "one more year of you in the world — the best news there is.",
-
-musicFile: "assets/song.mp3",          // drop her favourite song in assets/
-texture: "both",                       // hearts + drifting love words
-palette: "midnight",                   // or "dusk" / "blush"
+texture: "ascii"   // · . : - = + * # % @      (default)
+texture: "type"    // · . : - = + * 8 B M W $ & O X # % @
+texture: "hearts"  // hearts and blossoms
+texture: "words"   // letters harvested from "I love you"
 ```
 
-**Music.** Put an `.mp3` in `assets/` and write its path in `musicFile`.
-Keep it under ~15 MB (GitHub Pages is fine with it, mobile data is not).
-It starts when she taps *open it* — browsers require that tap, which is why
-the page opens on a gate. Leave `musicFile` empty and the ♪ button hides itself.
-
-**Texture.** `"ascii"` (default) is the classic character ramp — `· . : - = + * #
-% @` — white on black, the way terminal portraits look. `"hearts"` builds her
-face from hearts and symbols instead. `"words"` builds it from actual letters
-taken from every language: striking, but harder to read at a glance.
-
-**Palette.** `"mono"` is pure white on black. `"frost"` adds the faintest cool
-tint. (Earlier colour palettes are gone — this page is monochrome.)
+Tone mapping lives in two constants in `app.js` (`TONE_EXP`, `TONE_GAIN`) and is
+mirrored in `tools/preview.py`, calibrated by rendering the same face thirty
+ways and measuring the result against the photo.
 
 ---
 
-## 3 · Put it online (GitHub Pages)
+## 4 · Change what it says
+
+Everything is in `assets/config.js`.
+
+```js
+herName: "Anu",               // HAPPY BIRTHDAY, ANU
+greeting: "Anu,",             // how the letter opens
+finaleTitle: "Happy Birthday",
+finaleSub: "Happy Birthday, my favourite person.",
+letter: [ ... ],              // one string per paragraph
+forever: "Forever my favourite person.",
+```
+
+A paragraph that is exactly `I love you.` is set in spaced-out small caps. The
+scene timings (how long she looks at the portrait before the birthday card
+arrives) are the `later(showBirthday, 6200)` line in `app.js`.
+
+The languages are the `PHRASES` array at the top of `app.js` — the ticker, the
+phrases drifting in the dark parts of the portrait, and the ones orbiting her all
+read from that one list.
+
+---
+
+## 5 · Music
+
+Drop an mp3 into `assets/` and point at it:
+
+```js
+musicFile: "assets/song.mp3",
+```
+
+The ♪ button appears only when there is a file. Music never autoplays before a
+click, and if the file is missing or blocked the rest of the page is unaffected.
+
+---
+
+## 6 · Publish it
 
 ```bash
 git add -A
-git commit -m "for her birthday"
+git commit -m "for Anu"
 git push
 ```
 
-Then on GitHub, four clicks:
+Then, on GitHub: **Settings → Pages → Source: Deploy from a branch →
+Branch: `main` → `/ (root)` → Save.**
 
-1. **Settings** (top of the repo, not your account settings)
-2. **Pages** in the left sidebar
-3. Under *Build and deployment → Source*, choose **Deploy from a branch**
-4. Branch **`main`**, folder **`/ (root)`** → **Save**
+A minute later it is at `https://<your-username>.github.io/Love/`. All paths are
+relative, and `.nojekyll` is present so nothing gets filtered.
 
-The first build takes a minute or two. It then lives at:
+---
 
+## 7 · How it actually works
+
+**Bake.** `photo_to_ascii.py` grayscales the photo, applies local contrast,
+anchors her skin to mid-grey, then samples it into a grid. For each cell it
+keeps two numbers: brightness and edge strength (Sobel, normalised to the 98th
+percentile so one specular highlight can't crush the rest of her face). That's
+`portrait.js` — 114 × 96 × 2 numbers.
+
+**Draw.** For each cell, brightness becomes a density; density picks a glyph from
+the ramp with a dither between neighbours; edges add the brows, the lash line,
+the lips. Glyphs are drawn once into an offscreen canvas at the same size as the
+cell, so they never smear into each other.
+
+**Assemble.** Every character is given a launch time: mostly top-to-bottom, but
+warped by a smooth noise field so the face arrives in organic clusters rather
+than as a wipe. While in flight it is a one-pixel ember with an arc; on landing
+it is written into the reveal surface — drawn exactly once, never redrawn.
+
+**Live.** After that: a CRT band that refreshes her every 8.5 s, a few characters
+that flare and fade, phrases that live only in the dark cells (they are checked
+against the brightness grid before they are placed — never over her eyes),
+hearts in rose and crimson and white, and a heartbeat that scales the whole
+portrait by less than half a percent.
+
+**You.** Point at her and the characters part — a soft radial void opens, the
+glyphs inside it are redrawn displaced outward with a slight swirl, and a light
+follows your cursor.
+
+**Performance.** One canvas, one requestAnimationFrame loop, zero DOM particles.
+~8.3k glyphs baked once per resize; per frame it's a handful of `drawImage`
+calls plus the ~300 glyphs inside the cursor's radius. Phones render half the
+grid. `prefers-reduced-motion` skips the assembly, the scan band and the
+interaction entirely.
+
+---
+
+## 8 · Checks
+
+```bash
+node --check assets/app.js      # syntax
+node data/smoke.js              # full run against a stub DOM (dev only)
+python3 tools/check.py          # is the portrait baked? is anything missing?
 ```
-https://akeem09.github.io/Love/
-```
 
-Every later `git push` to `main` republishes it automatically — no CI needed.
-The first visit can 404 for a minute while GitHub builds; that is normal.
-
-Notes:
-
-* **The repo has to be public** for Pages on a free account. That means the
-  page (and the ASCII portrait) is public at that URL too — anyone with the
-  link can see it, but nobody will find it. If you want it private, GitHub
-  Pages on a private repo needs a paid plan; alternatively deploy to Netlify
-  or Vercel and keep the repo private.
-* The photo itself is **not** in the repo — only the numbers. Keep `data/`
-  out of git (it already is).
-* `.nojekyll` is included so GitHub serves the files as-is.
-* On a phone, **Add to Home Screen** gives her a full-screen app with the
-  heart icon.
-* The URL is long and ugly. Either send it as is, or buy a cheap domain and
-  point it at Pages — a link with her name in it is half the gift. If you want
-  a short link, use a shortener, but you lose the nice preview card.
+`tools/check.py` fails loudly if `portrait.js` still says `stand-in`, which is
+what stops a placeholder face from ever being deployed by accident.
 
 ---
 
-## 4 · What she will see
+## 9 · If something looks wrong
 
-1. A dark gate: *something made for you · a birthday gift · headphones on*.
-   She taps **open it** (this is what lets the music start).
-2. Her face is printed, row by row, under a bright scanning head — the way an
-   old terminal would draw it.
-3. The portrait settles into a slow heartbeat. Every few seconds a band of
-   light redraws her top to bottom, like a CRT refreshing; single characters
-   flare and fade; sparks rise; *I love you* drifts across her face in fifty
-   languages while the ticker above names them one by one.
-4. A letter types itself out beneath her.
-5. Confetti hearts fall, the light swells, and **Happy Birthday, her name**
-   blooms in letter by letter.
-6. Anywhere she touches, hearts scatter. ♪ toggles the song, ↺ watches it again.
-
----
-
-## 5 · If something looks wrong
-
-| symptom | fix |
-| --- | --- |
-| her face is a bright blob | lower `--gamma` toward 1.2, raise `--vignette` |
-| her face is too dark | `--gamma 0.8`, lower `--vignette` |
-| features are mushy | raise `--rows` to 74, raise `--contrast` |
-| background is busy | raise `--vignette`, or crop tighter with `--zoom` |
-| the portrait sits too low | raise `--focus-y`, e.g. `0.38` |
-| music does not start | check the path in `musicFile`; iOS also needs the tap |
-| everything is a stripe | that was a bug, long fixed — make sure `fontPx` in `app.js` stays above `cellH` |
-
-Tested in current Chrome, Safari and Firefox, desktop and mobile. It respects
-`prefers-reduced-motion` (particles calm down, nothing spins).
-
----
-
-Made for one person. If you borrow it, borrow it for someone.
+| symptom | cause |
+|---|---|
+| Her face is a white blob | `--anchor` too high; lower it (1.0–1.3) |
+| Her face is grey mush | `--rows` too low, or `--local-gain` too low |
+| Horizontal streaks in the skin | `fontPx` is wider than the cell — keep `FONT_K = 1.00` |
+| The portrait is tiny on a phone | raise the `padBottom`/`padSide` allowance in `layout()` |
+| Fonts look plain | Google Fonts are blocked; the fallbacks are Georgia + system mono |
+| Nothing but black | `assets/portrait.js` failed to load — check the console |

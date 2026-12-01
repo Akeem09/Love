@@ -76,24 +76,31 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--e", type=float, default=1.45, help="density exponent")
-    ap.add_argument("--g", type=float, default=1.06, help="density gain")
-    ap.add_argument("--skip", type=float, default=0.115)
-    ap.add_argument("--edge", type=float, default=0.55)
+    ap.add_argument("--g", type=float, default=2.00, help="density gain")
+    ap.add_argument("--skip", type=float, default=0.13)
+    ap.add_argument("--edge", type=float, default=0.30)
     ap.add_argument("--ctone", type=float, default=0.86)
+    ap.add_argument("--amin", type=float, default=0.42, help="alpha floor for thin glyphs")
     ap.add_argument("--out", default="data/preview.png")
     ap.add_argument("--size", default="1400x900")
-    ap.add_argument("--fscale", type=float, default=1.06)
+    ap.add_argument("--fscale", type=float, default=1.00)
     ap.add_argument("--scurve", type=int, default=0)
     ap.add_argument("--lo", type=float, default=0.22)
     ap.add_argument("--hi", type=float, default=0.84)
     ap.add_argument("--mono", type=int, default=1)
-    ap.add_argument("--ramp", default="ascii")
+    ap.add_argument("--ramp", default="ascii",
+                    help="ascii | hearts | a literal ramp, characters separated by spaces")
     args = ap.parse_args()
     global W, H
     W, H = (int(v) for v in args.size.split("x"))
 
     global RAMP
-    RAMP = RAMP_ASCII if args.ramp == "ascii" else RAMP_HEARTS
+    if args.ramp == "ascii":
+        RAMP = RAMP_ASCII
+    elif args.ramp == "hearts":
+        RAMP = RAMP_HEARTS
+    else:
+        RAMP = args.ramp.split()
 
     data = json.load(open("data/portrait.json"))
     cols, rows = data["cols"], data["rows"]
@@ -104,9 +111,9 @@ def main():
     d = ImageDraw.Draw(layer)
 
     # layout — mirrors app.js
-    pad_top = H * 0.075
-    pad_bottom = H * 0.20
-    pad_side = W * 0.06
+    pad_top = H * 0.055
+    pad_bottom = H * 0.10
+    pad_side = W * 0.09
     avail_w = W - pad_side * 2
     avail_h = H - pad_top - pad_bottom
     cell_h = min(avail_h / rows, avail_w / (cols * AR))
@@ -142,7 +149,7 @@ def main():
             glyph = RAMP[idx]
 
             cb = max(0.0, min(1.0, 0.24 + tone * args.ctone + ed * 0.24))
-            a = int(255 * max(0.0, min(1.0, 0.34 + dens * 0.70)))
+            a = int(255 * max(0.0, min(1.0, args.amin + dens * (1.0 - args.amin))))
             d.text((ox + c * cell_w + cell_w * 0.5, cy), glyph, font=font,
                    fill=color_at(cb) + (a,), anchor="mm")
 

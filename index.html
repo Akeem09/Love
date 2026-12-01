@@ -2,77 +2,81 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#050506" />
-<title>for you ♥</title>
-<meta name="description" content="a little birthday gift, written in hearts" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♥</text></svg>" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#000000" />
+<title>for Anu ♡</title>
+<meta name="description" content="a birthday present, built out of thousands of tiny characters" />
+<meta property="og:title" content="for Anu ♡" />
+<meta property="og:description" content="a little universe, written in characters" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='86' fill='%23ffffff'>♡</text></svg>" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@200;300;400;500&family=Space+Mono:wght@400&display=swap" />
+
 <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
 
-  <!-- ══════════ the portrait ══════════ -->
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <div class="glow" aria-hidden="true"></div>
+  <!-- ═══════════ the portrait ═══════════ -->
+  <canvas id="stage" aria-label="a portrait of Anu, drawn entirely in characters"></canvas>
   <div class="grain" aria-hidden="true"></div>
-  <div class="scrim" aria-hidden="true"></div>
   <div class="scan" aria-hidden="true"></div>
+  <div class="veil" aria-hidden="true"></div>
 
-  <!-- ══════════ the gate (needed so music may start) ══════════ -->
-  <div class="gate" id="gate">
-    <div class="gate-inner">
-      <div class="gate-heart" aria-hidden="true">♥</div>
-      <h1 class="gate-title">something made for you</h1>
-      <p class="gate-sub">a birthday gift · headphones on</p>
-      <button class="btn" id="enterBtn" type="button">
-        <span class="btn-label">open it</span>
-        <span class="btn-shine" aria-hidden="true"></span>
+  <!-- ═══════════ scene 1 — the introduction ═══════════ -->
+  <section class="intro" id="intro">
+    <div class="intro-inner">
+      <p class="intro-line" id="introLine1">Some people deserve something beyond ordinary surprises…</p>
+      <p class="intro-line" id="introLine2">Tonight, this little universe is all yours.</p>
+      <button class="open-btn" id="enterBtn" type="button">
+        <span>Open your surprise</span>
+        <span class="open-heart" aria-hidden="true">♡</span>
       </button>
-      <p class="gate-fine">best viewed full screen</p>
+      <p class="intro-fine">headphones, if you have them</p>
     </div>
-  </div>
+  </section>
 
-  <!-- ══════════ overlay UI ══════════ -->
+  <!-- ═══════════ scene 3 — the love text ═══════════ -->
+  <div class="orbit" id="orbit" aria-hidden="true"></div>
+
+  <!-- ═══════════ scenes 4 & 5 — birthday + letter ═══════════ -->
+  <section class="finale" id="finale">
+    <div class="finale-inner">
+      <h1 class="finale-title" id="finaleTitle"></h1>
+      <p class="finale-sub" id="finaleSub">Happy Birthday, my favourite person.</p>
+
+      <div class="letter-block" id="letterBlock">
+        <p class="greeting" id="letterGreeting">Anu,</p>
+        <div class="letter-body" id="letterBody"></div>
+        <p class="signoff" id="letterSignoff"></p>
+        <p class="forever" id="forever">Forever my favourite person.</p>
+      </div>
+
+      <button class="ghost-btn" id="againBtn" type="button">watch it again</button>
+    </div>
+  </section>
+
+  <!-- ═══════════ chrome ═══════════ -->
   <div class="hud">
-    <div class="lang-ticker" id="langTicker" aria-hidden="true">
-      <span class="lang-word" id="langWord">I love you</span>
-      <span class="lang-name" id="langName">English</span>
+    <div class="ticker" id="ticker" aria-hidden="true">
+      <span class="ticker-word" id="tickerWord">I love you</span>
+      <span class="ticker-lang" id="tickerLang">English</span>
     </div>
-
-    <div class="letter" id="letter" aria-hidden="true">
-      <p id="letterText"></p>
-      <span class="caret" id="caret"></span>
-    </div>
-
     <div class="controls">
       <button class="icon-btn" id="musicBtn" type="button" title="music" aria-label="toggle music" aria-pressed="false">♪</button>
       <button class="icon-btn" id="replayBtn" type="button" title="watch again" aria-label="replay">↺</button>
     </div>
-
-    <p class="hint" id="hint">move your finger · hearts follow you</p>
-
-    <!-- only visible while the portrait is a stand-in; it disappears
-         the moment you bake her photo in -->
-    <div class="demo-pill" id="demoPill" hidden>
-      stand-in face · <a href="make-portrait.html">add her photo</a>
-    </div>
-  </div>
-
-  <!-- ══════════ birthday finale ══════════ -->
-  <div class="finale" id="finale" aria-hidden="true">
-    <div class="finale-glow" aria-hidden="true"></div>
-    <h2 class="finale-title" id="finaleTitle"></h2>
-    <p class="finale-line" id="finaleLine"></p>
-    <button class="btn ghost" id="againBtn" type="button">one more time ♥</button>
+    <p class="hint" id="hint">move your cursor — she notices</p>
   </div>
 
   <audio id="song" loop preload="auto"></audio>
 
   <noscript>
-    <div class="noscript">This little page needs JavaScript — but the sentiment doesn’t. ♥</div>
+    <div class="noscript">This little page needs JavaScript — but the sentiment doesn’t. ♡</div>
   </noscript>
 
-  <!-- ▲ config first (edit this file), then the baked portrait, then the app -->
+  <!-- config first (edit this), then the baked portrait, then the engine -->
   <script src="assets/config.js"></script>
   <script src="assets/portrait.js"></script>
   <script src="assets/app.js"></script>

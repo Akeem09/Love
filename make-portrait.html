@@ -140,7 +140,7 @@
   'use strict';
 
   const AR = 0.59;                 // cell width ÷ height, matches app.js
-  const SKIP = 0.14, TONE_EXP = 1.7, TONE_GAIN = 1.60, EDGE_GAIN = 0.40, DENS_MAX = 0.90;
+  const SKIP = 0.13, TONE_EXP = 1.45, TONE_GAIN = 2.00, EDGE_GAIN = 0.30, DENS_MAX = 0.95, ALPHA_FLOOR = 0.42;
   const RAMP = ['·','.',':','-','=','+','*','#','%','@'];
   const LETTERS = [...'aeiouylmntrhdILOVEYOU'];
 
@@ -356,7 +356,7 @@
     const cellW = cellH * AR;
     const gw = cols * cellW, gh = rows * cellH;
     const ox = (W - gw) / 2, oy = (H - gh) / 2;
-    const fontPx = cellH * 1.18;
+    const fontPx = cellH * 1.00;
     const font = `${fontPx.toFixed(2)}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
 
     // glow pass
@@ -382,7 +382,7 @@
           const glyph = RAMP[idx];
 
           const cb = clamp01(0.10 + tone * 0.95 + ed * 0.20);
-          c2d.globalAlpha = clamp01(0.34 + dens * 0.70) * alphaMul;
+          c2d.globalAlpha = clamp01(ALPHA_FLOOR + dens * (1 - ALPHA_FLOOR)) * alphaMul;
           c2d.fillStyle = colorAt(cb);
           c2d.fillText(glyph, ox + c * cellW + cellW / 2, oy + r * cellH + cellH / 2);
         }
