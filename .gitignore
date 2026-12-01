@@ -1,0 +1,7 @@
+# the photo, the tools' scratch output, and the python env
+data/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store

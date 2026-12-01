@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0509" />
+<title>for you ♥</title>
+<meta name="description" content="a little birthday gift, written in hearts" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♥</text></svg>" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+  <!-- ══════════ the portrait ══════════ -->
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+
+  <!-- ══════════ the gate (needed so music may start) ══════════ -->
+  <div class="gate" id="gate">
+    <div class="gate-inner">
+      <div class="gate-heart" aria-hidden="true">♥</div>
+      <h1 class="gate-title">something made for you</h1>
+      <p class="gate-sub">a birthday gift · headphones on</p>
+      <button class="btn" id="enterBtn" type="button">
+        <span class="btn-label">open it</span>
+        <span class="btn-shine" aria-hidden="true"></span>
+      </button>
+      <p class="gate-fine">best viewed full screen</p>
+    </div>
+  </div>
+
+  <!-- ══════════ overlay UI ══════════ -->
+  <div class="hud">
+    <div class="lang-ticker" id="langTicker" aria-hidden="true">
+      <span class="lang-word" id="langWord">I love you</span>
+      <span class="lang-name" id="langName">English</span>
+    </div>
+
+    <div class="letter" id="letter" aria-hidden="true">
+      <p id="letterText"></p>
+      <span class="caret" id="caret"></span>
+    </div>
+
+    <div class="controls">
+      <button class="icon-btn" id="musicBtn" type="button" title="music" aria-label="toggle music" aria-pressed="false">♪</button>
+      <button class="icon-btn" id="replayBtn" type="button" title="watch again" aria-label="replay">↺</button>
+    </div>
+
+    <p class="hint" id="hint">move your finger · hearts follow you</p>
+
+    <!-- only visible while the portrait is a stand-in; it disappears
+         the moment you bake her photo in -->
+    <div class="demo-pill" id="demoPill" hidden>
+      stand-in face · <a href="make-portrait.html">add her photo</a>
+    </div>
+  </div>
+
+  <!-- ══════════ birthday finale ══════════ -->
+  <div class="finale" id="finale" aria-hidden="true">
+    <div class="finale-glow" aria-hidden="true"></div>
+    <h2 class="finale-title" id="finaleTitle"></h2>
+    <p class="finale-line" id="finaleLine"></p>
+    <button class="btn ghost" id="againBtn" type="button">one more time ♥</button>
+  </div>
+
+  <audio id="song" loop preload="auto"></audio>
+
+  <noscript>
+    <div class="noscript">This little page needs JavaScript — but the sentiment doesn’t. ♥</div>
+  </noscript>
+
+  <!-- ▲ config first (edit this file), then the baked portrait, then the app -->
+  <script src="assets/config.js"></script>
+  <script src="assets/portrait.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
