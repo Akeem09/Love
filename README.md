@@ -96,7 +96,7 @@ size, same face. That's `stride` in `app.js`.
 To change the character ramp, edit `assets/config.js`:
 
 ```js
-texture: "ascii"   // · . : - = + * # % @      (default)
+texture: "ascii"   // · . : - ~ * + = % @ #     (default, ordered by ink)
 texture: "type"    // · . : - = + * 8 B M W $ & O X # % @
 texture: "hearts"  // hearts and blossoms
 texture: "words"   // letters harvested from "I love you"
@@ -178,15 +178,18 @@ warped by a smooth noise field so the face arrives in organic clusters rather
 than as a wipe. While in flight it is a one-pixel ember with an arc; on landing
 it is written into the reveal surface — drawn exactly once, never redrawn.
 
-**Live.** After that: a CRT band that refreshes her every 8.5 s, a few characters
-that flare and fade, phrases that live only in the dark cells (they are checked
-against the brightness grid before they are placed — never over her eyes),
-hearts in rose and crimson and white, and a heartbeat that scales the whole
-portrait by less than half a percent.
+**One ink.** Every character is `#ffffff` at full opacity. There is no palette,
+no gradient, no bloom, no glow, no text shadow and nothing drawn on top of her —
+tone comes from *which glyph* was chosen, and from nothing else. The ramp is
+ordered by measured ink coverage (`· . : - ~ * + = % @ #`, lightest to densest),
+so a brighter cell is always a denser character.
 
-**You.** Point at her and the characters part — a soft radial void opens, the
-glyphs inside it are redrawn displaced outward with a slight swirl, and a light
-follows your cursor.
+**Live.** After that: white hearts drifting upward, a heartbeat that scales the
+whole portrait by less than half a percent, and the assembly's own particles.
+
+**You.** Point at her and the characters part — a soft void opens and the glyphs
+inside it step outward with a slight swirl, then settle back. Same white, same
+opacity: they move, they never brighten.
 
 **Performance.** One canvas, one requestAnimationFrame loop, zero DOM particles.
 ~8.3k glyphs baked once per resize; per frame it's a handful of `drawImage`
