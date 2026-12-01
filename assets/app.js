@@ -98,11 +98,21 @@
      Calibrated by rendering this same face ~30 ways and measuring the
      result against the photograph. See tools/preview.py.              */
   const AR = 0.59;          // advance width ÷ font size for a mono face
-  const SKIP = 0.13;        // darker than this, a cell stays black
-  const TONE_EXP = 1.45;
-  const TONE_GAIN = 2.00;
-  const EDGE_GAIN = 0.30;   // edges carry the eyes, brows, lips, jaw
-  const DENS_MAX = 0.95;
+  const SKIP = 0.13;        // darker than this, a cell stays empty
+
+  /* ── the ink band ───────────────────────────────────────────────────
+     No character is ever brighter than another: they are all #ffffff at
+     full opacity, and their *weight* is confined to this band. The
+     photograph does not set how bright a cell prints — it only ranks one
+     glyph against another inside the band, so a cheek can never print
+     heavier than the ceiling and the forehead can never become a solid
+     white block. That ceiling is what removes the highlighted look.   */
+  const INK_LO = 0.16;      // lightest character the portrait may use
+  const INK_HI = 0.62;      // heaviest — nothing ever reaches a solid glyph
+  const TONE_EXP = 1.45;    // how the photograph is ranked, not how it prints
+  const TONE_LO = 0.22;     // below this value a cell sits at the floor
+  const TONE_SPAN = 0.62;   // …and by here it has reached the ceiling
+  const EDGE_GAIN = 0.32;   // edges carry the eyes, brows, lips, jaw
   const FONT_K = 1.00;      // glyph advance == cell width: no smearing
 
   /* ── dom ───────────────────────────────────────────────────────────── */
@@ -267,8 +277,10 @@
         br /= n; ed /= n;
         if (br < SKIP) continue;
 
+        // rank the cell, then place it in the band — never outside it
         const tone = Math.pow(br, TONE_EXP);
-        const dens = Math.min(DENS_MAX, tone * TONE_GAIN + ed * EDGE_GAIN);
+        const rank = clamp((tone - TONE_LO) / TONE_SPAN + ed * EDGE_GAIN, 0, 1);
+        const dens = INK_LO + (INK_HI - INK_LO) * rank;
 
         const h1 = hash2(c0, r0, 7);
         const hv = dens + (h1 - 0.5) * 0.9 / N;      // dither between neighbours
