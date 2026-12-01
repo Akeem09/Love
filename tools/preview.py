@@ -106,7 +106,7 @@ def main():
     cols, rows = data["cols"], data["rows"]
     bright, edge = data["bright"], data["edge"]
 
-    img = backdrop()
+    img = Image.new("RGB", (W, H), (0, 0, 0))
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
@@ -152,16 +152,6 @@ def main():
                    fill=(255, 255, 255, 255), anchor="mm")
 
     img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
-
-    # vignette
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    nx = (xx - W / 2) / (W * 0.72)
-    ny = (yy - H / 2) / (H * 0.72)
-    dist = np.hypot(nx, ny * 0.92) - 0.42
-    v = np.clip(1.0 - np.clip(dist, 0, 1.4) * 1.15, 0, 1)
-    v = np.clip(v, 0.0, 1.0)[:, :, None]
-    arr = np.asarray(img, dtype=np.float32) * v + np.array([2, 2, 3], dtype=np.float32) * (1 - v)
-    img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
 
     os.makedirs("data", exist_ok=True)
     img.save(args.out)
