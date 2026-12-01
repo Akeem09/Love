@@ -112,14 +112,21 @@ git commit -m "for her birthday"
 git push
 ```
 
-Then on GitHub: **Settings → Pages → Build and deployment → Source: "Deploy
-from a branch"**, branch **`main`**, folder **`/ (root)`**, Save.
+Then on GitHub, four clicks:
 
-About a minute later it is live at:
+1. **Settings** (top of the repo, not your account settings)
+2. **Pages** in the left sidebar
+3. Under *Build and deployment → Source*, choose **Deploy from a branch**
+4. Branch **`main`**, folder **`/ (root)`** → **Save**
+
+The first build takes a minute or two. It then lives at:
 
 ```
-https://<your-username>.github.io/<repo>/
+https://akeem09.github.io/Love/
 ```
+
+Every later `git push` to `main` republishes it automatically — no CI needed.
+The first visit can 404 for a minute while GitHub builds; that is normal.
 
 Notes:
 
