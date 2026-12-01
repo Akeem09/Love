@@ -61,9 +61,9 @@ the photograph from them. Nothing about her face is stored as an image.
 python3 -m venv .venv && .venv/bin/pip install pillow numpy
 
 .venv/bin/python tools/photo_to_ascii.py her.jpg \
-  --rows 96 --aspect 0.70 --crop 0.29,0.035,0.71,0.915 \
-  --blur 1.2 --detail-radius 5 --local 2.0 --local-gain 1.8 \
-  --anchor 1.25 --gamma 1.0 --contrast 1.2 --vignette 1.05 \
+  --rows 96 --aspect 0.70 --crop 0.27,0.015,0.73,0.925 \
+  --blur 1.1 --detail-radius 4 --local 2.6 --local-gain 2.1 \
+  --anchor 1.35 --gamma 1.02 --contrast 1.3 --vignette 1.0 \
   --source-label "anuuu"
 
 .venv/bin/python tools/preview.py            # a still PNG of the result
