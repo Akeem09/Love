@@ -108,9 +108,9 @@
 
   /* tuning constants — chosen by rendering the same face ~40 ways */
   const SKIP = 0.13;        // below this brightness a cell stays empty
-  const TONE_EXP = 2.3;     // mid-tones go airy so structure can breathe
-  const TONE_GAIN = 1.32;
-  const EDGE_GAIN = 0.62;   // edges carry eyes, lips, jaw
+  const TONE_EXP = 1.7;     // mid-tones go airy so structure can breathe
+  const TONE_GAIN = 1.60;
+  const EDGE_GAIN = 0.40;   // edges carry eyes, lips, jaw
   const DENS_MAX = 0.90;
 
   /* letters harvested from every language, for "words" texturing */
@@ -230,7 +230,7 @@
     cellH = Math.min(availH / rows, availW / (cols * AR));
     cellH = Math.max(cellH, 3);
     cellW = cellH * AR;
-    fontPx = cellH * 1.18;   // slight overlap kills the row-stripe look
+    fontPx = cellH * 1.26;   // slight overlap kills the row-stripe look
 
     gw = cols * cellW;
     gh = rows * cellH;
