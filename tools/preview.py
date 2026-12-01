@@ -19,10 +19,10 @@ W, H = 1400, 900
 AR = 0.59
 CELL_ASPECT_AR = AR
 
-RAMP_ASCII = ['·', '.', ':', '-', '~', '*', '+', '=', '%', '@', '#']
+RAMP_ASCII = ['·', '.', ':', '-', '~', '*', '+', '=', '%']
 RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥']
 RAMP = RAMP_ASCII
-INK_LO, INK_HI = 0.16, 0.62   # must match assets/app.js
+INK_LO, INK_HI = 0.04, 0.96   # must match assets/app.js
 TONE_LO, TONE_SPAN = 0.22, 0.62
 DENSITY = 1.0
 
@@ -83,6 +83,7 @@ def main():
     ap.add_argument("--edge", type=float, default=0.32)
     ap.add_argument("--ctone", type=float, default=0.86)
     ap.add_argument("--band", default="", help="lo,hi — compress every cell into this ink band")
+    ap.add_argument("--ink", default="", help="lo,hi — override the ink band")
     ap.add_argument("--amin", type=float, default=0.42, help="alpha floor for thin glyphs")
     ap.add_argument("--out", default="data/preview.png")
     ap.add_argument("--size", default="1400x900")
@@ -94,8 +95,10 @@ def main():
     ap.add_argument("--ramp", default="ascii",
                     help="ascii | hearts | a literal ramp, characters separated by spaces")
     args = ap.parse_args()
-    global W, H
+    global W, H, INK_LO, INK_HI
     W, H = (int(v) for v in args.size.split("x"))
+    if args.ink:
+        INK_LO, INK_HI = (float(v) for v in args.ink.split(","))
 
     global RAMP
     if args.ramp == "ascii":

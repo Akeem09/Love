@@ -78,9 +78,10 @@
   const INK_ALPHA = 1;
 
   /* ── glyph ramps ───────────────────────────────────────────────────── */
-  // ordered strictly by measured ink coverage (tools/preview.py prints it),
-  // so a bright cell is always denser than the cell below it
-  const RAMP_ASCII  = ['·', '.', ':', '-', '~', '*', '+', '=', '%', '@', '#'];
+  // ordered strictly by measured ink coverage, and deliberately *stopped* at
+  // '%': a portrait built from these characters can never print a solid white
+  // block, which is what used to make her forehead look lit from inside.
+  const RAMP_ASCII  = ['·', '.', ':', '-', '~', '*', '+', '=', '%'];
   const RAMP_TYPE   = ['·', '.', ':', '-', '*', '+', '=', 'X', 'W', '&', '$', '@', 'B', '#'];
   const RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥'];
   const RAMP_WORDS  = ['·', '.', '·', 'i', 'l', 'o', 'v', 'e', 'y', '♥'];
@@ -107,8 +108,8 @@
      glyph against another inside the band, so a cheek can never print
      heavier than the ceiling and the forehead can never become a solid
      white block. That ceiling is what removes the highlighted look.   */
-  const INK_LO = 0.16;      // lightest character the portrait may use
-  const INK_HI = 0.62;      // heaviest — nothing ever reaches a solid glyph
+  const INK_LO = 0.04;      // lightest character the portrait may use
+  const INK_HI = 0.96;      // heaviest — '=', just under the solid end
   const TONE_EXP = 1.45;    // how the photograph is ranked, not how it prints
   const TONE_LO = 0.22;     // below this value a cell sits at the floor
   const TONE_SPAN = 0.62;   // …and by here it has reached the ceiling
@@ -189,7 +190,9 @@
 
   /* ── layout ────────────────────────────────────────────────────────── */
   function layout() {
-    DPR = Math.min(2.25, window.devicePixelRatio || 1);
+    // sharpness matters more than the last few megapixels: match the screen,
+    // otherwise every glyph is resampled and the portrait turns to mush
+    DPR = Math.min(3, window.devicePixelRatio || 1);
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.round(W * DPR);
@@ -229,7 +232,7 @@
   /* ── bake every character once ─────────────────────────────────────── */
   function buildBase() {
     const t0 = performance.now();
-    baseDPR = Math.min(DPR, 2);
+    baseDPR = Math.min(DPR, 3);
     base = document.createElement('canvas');
     base.width = Math.max(1, Math.ceil(gw * baseDPR));
     base.height = Math.max(1, Math.ceil(gh * baseDPR));
@@ -337,23 +340,42 @@
 
   function layoutOrbit() {
     buildOrbit();
-    const slots = [
-      { x: ox - gw * 0.10, y: oy + gh * 0.18 },
-      { x: ox - gw * 0.16, y: oy + gh * 0.62 },
-      { x: ox + gw * 1.10, y: oy + gh * 0.30 },
-      { x: ox + gw * 1.15, y: oy + gh * 0.72 },
-      { x: ox + gw * 0.10, y: oy - gh * 0.04 },
-      { x: ox + gw * 0.92, y: oy + gh * 1.02 },
-      { x: ox - gw * 0.13, y: oy + gh * 0.92 },
-      { x: ox + gw * 0.50, y: oy + gh * 1.06 },
-      { x: ox + gw * 1.12, y: oy + gh * 0.05 },
-      { x: ox - gw * 0.11, y: oy + gh * 0.40 },
-    ];
+    const pad = 16;
+    const marginL = ox;
+    const marginR = W - (ox + gw);
+    const band = Math.max(marginL, marginR);
+
+    // no room beside her (phones, narrow windows): the ticker still carries
+    // the languages, so nothing is lost by letting her have the whole screen
+    if (band < 130) {
+      orbitEls.forEach(el => { el.style.display = 'none'; });
+      return;
+    }
+
+    let n = 0;
     orbitEls.forEach((el, i) => {
-      const s = slots[i % slots.length];
-      const x = clamp(s.x, W * 0.06, W * 0.94);
-      const y = clamp(s.y, H * 0.08, H * 0.94);
-      el.style.left = x + 'px';
+      // measure it visible, or a phrase hidden at one width stays hidden forever
+      el.style.display = '';
+      const w = (el.getBoundingClientRect && el.getBoundingClientRect().width)
+        || el.textContent.length * 8;
+      const side = i % 2 === 0 ? 'left' : 'right';
+      const room = side === 'left' ? marginL : marginR;
+
+      // a phrase that cannot fit its margin is not shown — it would otherwise
+      // run off the edge of the screen or across her face
+      if (w + pad * 2 > room) {
+        el.style.display = 'none';
+        return;
+      }
+      const k = Math.floor(n / 2);
+      const rows = 4;
+      const t = 0.16 + (k % rows) * 0.22;
+      const y = clamp(oy + gh * t, H * 0.10, H * 0.90);
+      n++;
+      const x = side === 'left'
+        ? room - pad - w / 2                    // flush to the portrait edge
+        : ox + gw + pad + w / 2;
+      el.style.left = clamp(x, w / 2 + pad, W - w / 2 - pad) + 'px';
       el.style.top = y + 'px';
     });
   }
