@@ -55,55 +55,27 @@ body {
   transition: opacity 2.4s var(--ease), filter 2.4s var(--ease);
 }
 
-body.scene-4 #stage { opacity: 0.42; filter: brightness(0.85) blur(0.2px); }
-body.scene-5 #stage { opacity: 0.24; filter: brightness(0.8) blur(0.6px); }
+/* the portrait is never filtered or tinted; when the letter arrives it simply
+   fades back into the black */
+body.scene-4 #stage { opacity: 0.42; }
+body.scene-5 #stage { opacity: 0.24; }
 
-/* film grain — 1px, almost invisible, keeps the black from banding */
-.grain {
-  position: fixed;
-  inset: -50%;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grainShift 6s steps(6) infinite;
-}
-
-/* CRT scanlines */
-.scan {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0.5;
-  mix-blend-mode: screen;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.045) 0px,
-    rgba(255, 255, 255, 0.045) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  animation: scanDrift 8s linear infinite, flicker 5.5s ease-in-out infinite;
-}
-
-/* legibility scrim + a very soft vignette */
+/* Nothing is laid over the portrait. While she is the whole screen this is
+   transparent; it only becomes a scrim once the letter needs something to sit
+   on, and by then the portrait has already faded to a backdrop. */
 .veil {
   position: fixed;
   inset: 0;
   z-index: 4;
   pointer-events: none;
+  opacity: 0;
   background:
-    radial-gradient(ellipse 62% 58% at 50% 46%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 100%),
-    radial-gradient(ellipse 100% 70% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.75) 100%);
+    radial-gradient(ellipse 70% 66% at 50% 50%, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.46) 55%, rgba(0, 0, 0, 0.82) 100%);
   transition: opacity 1.8s var(--ease);
 }
 
 body.scene-4 .veil,
-body.scene-5 .veil {
-  background:
-    radial-gradient(ellipse 70% 66% at 50% 50%, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.46) 55%, rgba(0, 0, 0, 0.82) 100%);
-}
+body.scene-5 .veil { opacity: 1; }
 
 /* ── scene 1: the introduction ────────────────────────────────────── */
 
@@ -516,27 +488,6 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
   100% { opacity: 1; filter: blur(0); transform: none; }
 }
 
-@keyframes grainShift {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-3%, 2%); }
-  40% { transform: translate(2%, -3%); }
-  60% { transform: translate(-2%, -2%); }
-  80% { transform: translate(3%, 1%); }
-}
-
-@keyframes scanDrift {
-  from { background-position-y: 0; }
-  to   { background-position-y: 3px; }
-}
-
-@keyframes flicker {
-  0%, 100% { opacity: 0.5; }
-  48% { opacity: 0.5; }
-  50% { opacity: 0.62; }
-  52% { opacity: 0.46; }
-  70% { opacity: 0.55; }
-}
-
 /* ── responsive ───────────────────────────────────────────────────── */
 
 @media (max-width: 720px) {
@@ -556,8 +507,6 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scan { animation: none; opacity: 0.3; }
-  .grain { animation: none; }
   .intro-line, .open-btn, .intro-fine { animation-duration: 0.6s; animation-delay: 0s !important; }
   .finale-title span { animation-duration: 0.01s !important; animation-delay: 0s !important; }
   * { scroll-behavior: auto; }

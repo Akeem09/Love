@@ -178,9 +178,10 @@ warped by a smooth noise field so the face arrives in organic clusters rather
 than as a wipe. While in flight it is a one-pixel ember with an arc; on landing
 it is written into the reveal surface — drawn exactly once, never redrawn.
 
-**One ink.** Every character is `#ffffff` at full opacity. There is no palette,
-no gradient, no bloom, no glow, no text shadow and nothing drawn on top of her —
-tone comes from *which glyph* was chosen, and from nothing else. The ramp is
+**One ink.** Every character is `#ffffff` at full opacity, and the canvas is the
+only thing on the page — no scrim, no scanlines, no grain, no vignette, no bloom,
+no glow, no shadow. Tone comes from *which glyph* was chosen, and from nothing
+else. The page stays pure black even while she assembles. The ramp is
 ordered by measured ink coverage (`· . : - ~ * + = % @ #`, lightest to densest),
 so a brighter cell is always a denser character.
 
