@@ -70,28 +70,24 @@
 
   /* ── palettes ─────────────────────────────────────────────────────── */
   const PALETTES = {
-    midnight: {
-      stops: ['#2a0e22', '#511c39', '#8a2f57', '#c24a78', '#f07aa0', '#ffb3c7', '#ffe0cc'],
-      word: 'rgba(255,158,190,',
-      spark: '#ffd9c0',
-      glow: 'rgba(255,110,160,',
+    mono: {
+      stops: ['#101012', '#2b2b2e', '#4a4a4e', '#6f6f74', '#9c9ca2', '#d2d2d6', '#ffffff'],
+      word: 'rgba(226,226,232,',
+      spark: '#ffffff',
+      glow: 'rgba(235,235,245,',
     },
-    dusk: {
-      stops: ['#1b1730', '#33234a', '#5b3568', '#8b4a80', '#c07089', '#eda0a4', '#ffd9c0'],
-      word: 'rgba(198,170,255,',
-      spark: '#ffd9c0',
-      glow: 'rgba(190,130,220,',
-    },
-    blush: {
-      stops: ['#2c1a2a', '#5b3149', '#96506f', '#c97392', '#eda3b6', '#ffcbd8', '#fff0f2'],
-      word: 'rgba(255,190,210,',
-      spark: '#fff4e6',
-      glow: 'rgba(255,130,175,',
+    // a trace of warmth, if you ever want it back
+    frost: {
+      stops: ['#0e0f12', '#282b31', '#464b54', '#6b7078', '#989da4', '#cdd1d5', '#fbfcff'],
+      word: 'rgba(232,238,248,',
+      spark: '#ffffff',
+      glow: 'rgba(220,230,245,',
     },
   };
-  const PAL = PALETTES[CFG.palette] || PALETTES.midnight;
+  const PAL = PALETTES[CFG.palette] || PALETTES.mono;
 
   /* ── glyph ramps (thin → dense; density follows brightness) ────────── */
+  const RAMP_ASCII  = ['·', '.', ':', '-', '=', '+', '*', '#', '%', '@'];
   const RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥'];
   const RAMP_WORDS  = ['·', '.', '·', 'i', 'l', 'o', 'v', 'e', 'y', '♥'];
 
@@ -107,7 +103,7 @@
   };
 
   /* tuning constants — chosen by rendering the same face ~40 ways */
-  const SKIP = 0.13;        // below this brightness a cell stays empty
+  const SKIP = 0.14;        // below this brightness a cell stays empty
   const TONE_EXP = 1.7;     // mid-tones go airy so structure can breathe
   const TONE_GAIN = 1.60;
   const EDGE_GAIN = 0.40;   // edges carry eyes, lips, jaw
@@ -126,7 +122,10 @@
     return latin.concat(set);
   })();
 
-  const TEXTURE = CFG.texture || 'both';
+  const TEXTURE = CFG.texture || 'ascii';
+  const RAMP = TEXTURE === 'words' ? RAMP_WORDS
+    : TEXTURE === 'hearts' ? RAMP_HEARTS
+    : RAMP_ASCII;
   const MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
   /* ── dom ──────────────────────────────────────────────────────────── */
@@ -254,7 +253,7 @@
     b.textBaseline = 'middle';
     b.font = `${fontPx.toFixed(2)}px ${MONO}`;
 
-    const ramp = TEXTURE === 'words' ? RAMP_WORDS : RAMP_HEARTS;
+    const ramp = RAMP;
     const N = ramp.length;
 
     for (let r = 0; r < rows; r++) {
@@ -279,13 +278,13 @@
         const idx = clamp(Math.floor(dv * N * 0.999), 0, N - 1);
 
         let glyph = ramp[idx];
-        if (TEXTURE === 'hearts' && ALT[idx] && h2 < 0.34) {
-          glyph = ALT[idx][Math.floor(h1 * ALT[idx].length)];
-        } else if (TEXTURE === 'words' && h2 < 0.4) {
+        if (TEXTURE === 'words' && h2 < 0.4) {
           glyph = LETTER_POOL[Math.floor(h1 * LETTER_POOL.length)];
+        } else if (TEXTURE === 'hearts' && ALT[idx] && h2 < 0.34) {
+          glyph = ALT[idx][Math.floor(h1 * ALT[idx].length)];
         }
 
-        const cb = clamp(0.24 + tone * 0.86 + ed * 0.24, 0, 1);
+        const cb = clamp(0.10 + tone * 0.95 + ed * 0.20, 0, 1);
 
         b.fillStyle = colorAt(cb);
         b.globalAlpha = clamp(0.34 + dens * 0.70, 0, 1);
@@ -400,8 +399,8 @@
       ctx.rotate(p.rot * 0.5);
       ctx.globalAlpha = a;
       ctx.font = `${p.size.toFixed(1)}px ${MONO}`;
-      ctx.fillStyle = p.kind === 'confetti' ? (p.hot ? '#ffd9c0' : '#ff8fb1') : '#ff9dba';
-      ctx.shadowColor = 'rgba(255,110,155,0.9)';
+      ctx.fillStyle = p.hot ? '#ffffff' : 'rgba(226,228,235,1)';
+      ctx.shadowColor = 'rgba(235,238,250,0.85)';
       ctx.shadowBlur = p.kind === 'trail' ? 14 : 8;
       ctx.fillText(p.glyph, 0, 0);
       ctx.restore();
@@ -565,21 +564,40 @@
       onRevealed();
     }
 
-    /* — travelling sheen — */
+    /* — the printing head: a bright edge where the portrait is being written — */
+    if (!revealed && anyRevealed) {
+      const fy = oy + Math.min(rows, elapsed / ROW_STAGGER) * cellH;
+      const head = ctx.createLinearGradient(0, fy - 30, 0, fy + 3);
+      head.addColorStop(0, 'rgba(255,255,255,0)');
+      head.addColorStop(0.8, 'rgba(255,255,255,0.16)');
+      head.addColorStop(1, 'rgba(255,255,255,0.55)');
+      ctx.fillStyle = head;
+      ctx.fillRect(ox - 14, fy - 30, gw + 28, 33);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillRect(ox - 14, fy, gw + 28, 1.2);
+    }
+
+    /* — CRT refresh: a band of light redraws her, top to bottom — */
     if (revealed && !reduceMotion) {
-      const period = 6.4;
+      const period = 7.5;
       const k = ((t % period) / period);
-      const bandX = -W * 0.5 + k * (W + gw * 0.6);
+      const bandH = Math.max(48, gh * 0.16);
+      const bandY = oy - bandH + k * (gh + bandH * 2);
       ctx.save();
-      ctx.translate(W / 2, H / 2);
-      ctx.rotate(-0.42);
-      ctx.translate(-W / 2, -H / 2);
       ctx.beginPath();
-      ctx.rect(bandX, -H, Math.max(70, W * 0.13), H * 3);
+      ctx.rect(ox - 20, bandY, gw + 40, bandH);
       ctx.clip();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.17 + beat * 0.1;
+      ctx.globalAlpha = 0.20 + beat * 0.08;
       ctx.drawImage(base, ox, oy, gw, gh);
+      ctx.globalAlpha = 1;
+      // the leading edge of the scan
+      const edge = ctx.createLinearGradient(0, bandY, 0, bandY + bandH);
+      edge.addColorStop(0, 'rgba(255,255,255,0)');
+      edge.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+      edge.addColorStop(1, 'rgba(255,255,255,0.0)');
+      ctx.fillStyle = edge;
+      ctx.fillRect(ox - 20, bandY, gw + 40, bandH);
       ctx.restore();
     }
 
@@ -595,8 +613,8 @@
         const cy = oy + L.r * cellH + cellH * 0.5;
         ctx.globalAlpha = env * 0.75;
         ctx.font = `${(fontPx * (1 + env * 0.16)).toFixed(1)}px ${MONO}`;
-        ctx.fillStyle = env > 0.6 ? PAL.spark : '#ffb3c7';
-        ctx.shadowColor = 'rgba(255,180,205,0.95)';
+        ctx.fillStyle = PAL.spark;
+        ctx.shadowColor = 'rgba(255,255,255,0.95)';
         ctx.shadowBlur = 12 * env;
         ctx.fillText(L.glyph, cx, cy);
       }
@@ -638,9 +656,9 @@
         ctx.globalCompositeOperation = 'lighter';
         const rad = bloom.r0 + (bloom.r1 - bloom.r0) * easeOut(k);
         const g = ctx.createRadialGradient(bloom.x, bloom.y, 0, bloom.x, bloom.y, rad);
-        g.addColorStop(0, `rgba(255,150,185,${0.3 * (1 - k)})`);
-        g.addColorStop(0.5, `rgba(255,110,160,${0.12 * (1 - k)})`);
-        g.addColorStop(1, 'rgba(255,90,140,0)');
+        g.addColorStop(0, `rgba(255,255,255,${0.16 * (1 - k)})`);
+        g.addColorStop(0.5, `rgba(220,225,240,${0.07 * (1 - k)})`);
+        g.addColorStop(1, 'rgba(200,210,230,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(bloom.x, bloom.y, rad, 0, Math.PI * 2);

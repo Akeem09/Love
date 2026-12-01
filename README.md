@@ -100,9 +100,13 @@ Keep it under ~15 MB (GitHub Pages is fine with it, mobile data is not).
 It starts when she taps *open it* — browsers require that tap, which is why
 the page opens on a gate. Leave `musicFile` empty and the ♪ button hides itself.
 
-**Texture.** `"hearts"` is hearts only; `"both"` (default) keeps the hearts and
-drifts the words over her face; `"words"` builds her face out of actual letters
-from every language — striking, but harder to read at a glance.
+**Texture.** `"ascii"` (default) is the classic character ramp — `· . : - = + * #
+% @` — white on black, the way terminal portraits look. `"hearts"` builds her
+face from hearts and symbols instead. `"words"` builds it from actual letters
+taken from every language: striking, but harder to read at a glance.
+
+**Palette.** `"mono"` is pure white on black. `"frost"` adds the faintest cool
+tint. (Earlier colour palettes are gone — this page is monochrome.)
 
 ---
 
@@ -152,10 +156,12 @@ Notes:
 
 1. A dark gate: *something made for you · a birthday gift · headphones on*.
    She taps **open it** (this is what lets the music start).
-2. Her face appears in a wave of hearts, row by row, with a warm bloom behind it.
-3. The portrait settles into a slow heartbeat; a sheen travels across it;
-   tiny sparkles flare and fade; petals rise; *I love you* drifts across her
-   face in a dozen languages while the ticker above names them one by one.
+2. Her face is printed, row by row, under a bright scanning head — the way an
+   old terminal would draw it.
+3. The portrait settles into a slow heartbeat. Every few seconds a band of
+   light redraws her top to bottom, like a CRT refreshing; single characters
+   flare and fade; sparks rise; *I love you* drifts across her face in fifty
+   languages while the ticker above names them one by one.
 4. A letter types itself out beneath her.
 5. Confetti hearts fall, the light swells, and **Happy Birthday, her name**
    blooms in letter by letter.

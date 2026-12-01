@@ -18,8 +18,9 @@ W, H = 1400, 900
 AR = 0.59
 CELL_ASPECT_AR = AR
 
-RAMP = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥', ' ']
-RAMP = RAMP[:9]
+RAMP_ASCII = ['·', '.', ':', '-', '=', '+', '*', '#', '%', '@']
+RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥']
+RAMP = RAMP_ASCII
 DENSITY = 1.0
 
 STOPS = ['#3d1631', '#70244f', '#ab3c72', '#dc6395', '#ff92b3', '#ffc3d4', '#ffe8d8']
@@ -44,12 +45,8 @@ RGB_STOPS = [hex2rgb(s) for s in STOPS]
 
 def color_at(b):
     b = max(0.0, min(1.0, b))
-    t = b * (len(RGB_STOPS) - 1)
-    i0 = int(t)
-    i1 = min(len(RGB_STOPS) - 1, i0 + 1)
-    f = t - i0
-    a, c = RGB_STOPS[i0], RGB_STOPS[i1]
-    return tuple(int(a[k] + (c[k] - a[k]) * f) for k in range(3))
+    v = int(28 + 227 * (b ** 0.85))
+    return (min(255, v + 6), v, min(255, v + 2))
 
 
 def backdrop():
@@ -60,7 +57,7 @@ def backdrop():
     for i in range(60):
         k = i / 60
         r = rad * (1 - k)
-        col = (int(7 + 26 * (1 - k) ** 2), int(3 + 12 * (1 - k) ** 2), int(8 + 22 * (1 - k) ** 2))
+        v = int(6 + 24 * (1 - k) ** 2); col = (v, v, v + 2)
         d.ellipse([cx - r, cy - r * 0.78, cx + r, cy + r * 0.78], fill=col)
     img = img.filter(ImageFilter.GaussianBlur(18))
     # rose bloom
@@ -70,7 +67,7 @@ def backdrop():
         k = i / 40
         r = min(W, H) * 0.62 * (1 - k * 0.9)
         bd.ellipse([cx - r, cy - r, cx + r, cy + r],
-                   fill=(int(30 * (1 - k) ** 1.6), int(10 * (1 - k) ** 1.6), int(22 * (1 - k) ** 1.6)))
+                   fill=(int(22 * (1 - k) ** 1.6), int(22 * (1 - k) ** 1.6), int(26 * (1 - k) ** 1.6)))
     bloom = bloom.filter(ImageFilter.GaussianBlur(40))
     return Image.blend(img, Image.eval(img, lambda v: v), 0)
 
@@ -86,9 +83,17 @@ def main():
     ap.add_argument("--out", default="data/preview.png")
     ap.add_argument("--size", default="1400x900")
     ap.add_argument("--fscale", type=float, default=1.06)
+    ap.add_argument("--scurve", type=int, default=0)
+    ap.add_argument("--lo", type=float, default=0.22)
+    ap.add_argument("--hi", type=float, default=0.84)
+    ap.add_argument("--mono", type=int, default=1)
+    ap.add_argument("--ramp", default="ascii")
     args = ap.parse_args()
     global W, H
     W, H = (int(v) for v in args.size.split("x"))
+
+    global RAMP
+    RAMP = RAMP_ASCII if args.ramp == "ascii" else RAMP_HEARTS
 
     data = json.load(open("data/portrait.json"))
     cols, rows = data["cols"], data["rows"]
@@ -125,13 +130,16 @@ def main():
 
             # mid-tones stay airy; edges and highlights carry the structure
             tone = br ** args.e
-            dens = min(0.90, tone * args.g + ed * args.edge)
+            if args.scurve:
+                ts = max(0.0, min(1.0, (tone - args.lo) / max(1e-3, args.hi - args.lo)))
+                ts = ts * ts * (3 - 2 * ts)      # smoothstep: real blacks, real whites
+            else:
+                ts = tone
+            dens = min(0.95, ts * args.g + ed * args.edge)
 
             dv = dens + (h1 - 0.5) * 0.9 / len(RAMP)
             idx = min(len(RAMP) - 1, max(0, int(dv * len(RAMP) * 0.999)))
             glyph = RAMP[idx]
-            if dens > 0.82 and h2 < 0.10:
-                glyph = LETTERS[int(h1 * len(LETTERS))]
 
             cb = max(0.0, min(1.0, 0.24 + tone * args.ctone + ed * 0.24))
             a = int(255 * max(0.0, min(1.0, 0.34 + dens * 0.70)))
@@ -161,7 +169,7 @@ def main():
     dist = np.hypot(nx, ny * 0.92) - 0.42
     v = np.clip(1.0 - np.clip(dist, 0, 1.4) * 1.15, 0, 1)
     v = np.clip(v, 0.0, 1.0)[:, :, None]
-    arr = np.asarray(img, dtype=np.float32) * v + np.array([3, 1, 4], dtype=np.float32) * (1 - v)
+    arr = np.asarray(img, dtype=np.float32) * v + np.array([2, 2, 3], dtype=np.float32) * (1 - v)
     img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
 
     # ── warm halo behind the head + drifting love words ────────────
@@ -172,9 +180,9 @@ def main():
     r = np.hypot((xx - hx) / (gw * 0.75), (yy - hy) / (gh * 0.9))
     halo = np.clip(1.0 - r, 0, 1) ** 2.2
     arr = np.asarray(img, dtype=np.float32)
-    arr[..., 0] += halo * 26
-    arr[..., 1] += halo * 10
-    arr[..., 2] += halo * 20
+    arr[..., 0] += halo * 18
+    arr[..., 1] += halo * 18
+    arr[..., 2] += halo * 22
     img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
 
     words = [("I love you", 0.30), ("Ti amo", 0.55), ("Je t'aime", 0.74),
@@ -186,7 +194,7 @@ def main():
                             max(10, int(cell_h * 2.1)))
     for i, (txt, fy) in enumerate(words):
         wd.text((ox + gw * (0.02 + 0.1 * (i % 3)), oy + gh * fy), txt, font=wf,
-                fill=(255, 165, 200, 22), anchor="lm")
+                fill=(240, 240, 246, 20), anchor="lm")
     wl = wl.filter(ImageFilter.GaussianBlur(2))
     img = Image.alpha_composite(img.convert("RGBA"), wl).convert("RGB")
 
