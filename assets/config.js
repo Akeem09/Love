@@ -23,12 +23,12 @@ window.LOVE_CONFIG = {
      e.g. "assets/song.mp3"  ·  leave "" for silence. */
   musicFile: "",
 
-  /* mood: "midnight" (rose gold on black) | "dusk" | "blush" */
-  palette: "midnight",
+  /* mood: "mono" (white on black) | "frost" (the faintest cool tint) */
+  palette: "mono",
 
   /* how the portrait is textured:
-     "hearts" = hearts & symbols only
-     "words"  = the face is drawn out of "I love you" in many languages
-     "both"   = hearts form the face, words drift over it  */
-  texture: "both",
+     "ascii"  = classic character ramp, the way terminal portraits look
+     "hearts" = hearts & symbols form the face
+     "words"  = the face is drawn out of "I love you" in many languages  */
+  texture: "ascii",
 };
