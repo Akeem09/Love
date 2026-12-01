@@ -12,13 +12,14 @@ import json
 import math
 import os
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1400, 900
 AR = 0.59
 CELL_ASPECT_AR = AR
 
-RAMP_ASCII = ['·', '.', ':', '-', '=', '+', '*', '#', '%', '@']
+RAMP_ASCII = ['·', '.', ':', '-', '~', '*', '+', '=', '%', '@', '#']
 RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥']
 RAMP = RAMP_ASCII
 DENSITY = 1.0
@@ -44,9 +45,8 @@ RGB_STOPS = [hex2rgb(s) for s in STOPS]
 
 
 def color_at(b):
-    b = max(0.0, min(1.0, b))
-    v = int(28 + 227 * (b ** 0.85))
-    return (min(255, v + 6), v, min(255, v + 2))
+    """one ink — every glyph is the same white, whatever its density"""
+    return (255, 255, 255)
 
 
 def backdrop():
@@ -148,25 +148,9 @@ def main():
             idx = min(len(RAMP) - 1, max(0, int(dv * len(RAMP) * 0.999)))
             glyph = RAMP[idx]
 
-            cb = max(0.0, min(1.0, 0.24 + tone * args.ctone + ed * 0.24))
-            a = int(255 * max(0.0, min(1.0, args.amin + dens * (1.0 - args.amin))))
             d.text((ox + c * cell_w + cell_w * 0.5, cy), glyph, font=font,
-                   fill=color_at(cb) + (a,), anchor="mm")
+                   fill=(255, 255, 255, 255), anchor="mm")
 
-    # bloom pass — screen blend the blurred copies, then lay crisp glyphs back
-    glow_small = layer.filter(ImageFilter.GaussianBlur(max(3, font_px * 0.55)))
-    glow_big = layer.filter(ImageFilter.GaussianBlur(max(9, font_px * 2.0)))
-
-    import numpy as np
-    base = np.asarray(img.convert("RGB"), dtype=np.float32)
-
-    for g, amt in ((glow_big, 0.55), (glow_small, 0.9)):
-        a = np.asarray(g, dtype=np.float32)
-        alpha = (a[:, :, 3:4] / 255.0) * amt
-        base = 255.0 - (255.0 - base) * (255.0 - a[:, :, :3]) / 255.0
-        base = np.asarray(img.convert("RGB"), dtype=np.float32) + a[:, :, :3] * alpha
-
-    img = Image.fromarray(np.clip(base, 0, 255).astype("uint8"))
     img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
 
     # vignette
@@ -178,32 +162,6 @@ def main():
     v = np.clip(v, 0.0, 1.0)[:, :, None]
     arr = np.asarray(img, dtype=np.float32) * v + np.array([2, 2, 3], dtype=np.float32) * (1 - v)
     img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
-
-    # ── warm halo behind the head + drifting love words ────────────
-    import numpy as np
-    halo = np.zeros((H, W), dtype=np.float32)
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    hx, hy = ox + gw * 0.5, oy + gh * 0.42
-    r = np.hypot((xx - hx) / (gw * 0.75), (yy - hy) / (gh * 0.9))
-    halo = np.clip(1.0 - r, 0, 1) ** 2.2
-    arr = np.asarray(img, dtype=np.float32)
-    arr[..., 0] += halo * 18
-    arr[..., 1] += halo * 18
-    arr[..., 2] += halo * 22
-    img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
-
-    words = [("I love you", 0.30), ("Ti amo", 0.55), ("Je t'aime", 0.74),
-             ("Te amo", 0.18), ("Main tumse pyaar karta hoon", 0.62),
-             ("\u6211\u7231\u4f60", 0.86), ("Seni seviyorum", 0.42)]
-    wl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    wd = ImageDraw.Draw(wl)
-    wf = ImageFont.truetype("/usr/share/fonts/truetype/DejaVuSansMono/DejaVuSansMono.ttf",
-                            max(10, int(cell_h * 2.1)))
-    for i, (txt, fy) in enumerate(words):
-        wd.text((ox + gw * (0.02 + 0.1 * (i % 3)), oy + gh * fy), txt, font=wf,
-                fill=(240, 240, 246, 20), anchor="lm")
-    wl = wl.filter(ImageFilter.GaussianBlur(2))
-    img = Image.alpha_composite(img.convert("RGBA"), wl).convert("RGB")
 
     os.makedirs("data", exist_ok=True)
     img.save(args.out)

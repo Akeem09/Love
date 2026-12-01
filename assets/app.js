@@ -6,11 +6,15 @@
    see below is those numbers turned back into characters, by hand, on a
    canvas.
 
+   The portrait is one ink. Every character is #ffffff at full opacity, and
+   the only thing that varies is which glyph was chosen — no palette, no
+   gradients, no bloom, no glow, no shadows, nothing drawn on top of her.
+
    layers:
      1 · the portrait        — white glyphs, density follows light
-     2 · love, in languages  — small phrases kept in the dark parts only
-     3 · hearts              — three colours, used sparingly
-     4 · particles           — assembly, sparks, the light that follows you
+     2 · love, in languages  — the ticker above, the words that orbit her
+     3 · hearts              — a few, white, drifting upward
+     4 · particles           — the assembly itself
 
    no libraries. no build step. no network. just maths and type.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -21,8 +25,8 @@
   const P = window.PORTRAIT;
 
   /* ── every language, said once ─────────────────────────────────────
-     The ticker, the phrases drifting in the dark and the portrait's own
-     quiet layer all read from here.                                    */
+     The ticker and the phrases that orbit her in scene 3 read from
+     here. Nothing from this list is ever drawn on top of her face.     */
   const PHRASES = [
     { t: 'I love you', n: 'English' },
     { t: "Je t'aime", n: 'French' },
@@ -66,28 +70,18 @@
     { t: 'Ke a u rata', n: 'Sesotho' },
   ];
 
-  /* ── palette ───────────────────────────────────────────────────────── */
-  const PALETTES = {
-    mono: {
-      stops: ['#111113', '#2c2c30', '#4c4c51', '#727277', '#9e9ea4', '#d4d4d8', '#ffffff'],
-      word: 'rgba(226,226,232,',
-      spark: '#ffffff',
-    },
-    // a whisper of warmth, if you ever want it back
-    frost: {
-      stops: ['#0f1013', '#292c32', '#474c55', '#6c717a', '#999ea6', '#ced2d6', '#fbfcff'],
-      word: 'rgba(232,238,248,',
-      spark: '#ffffff',
-    },
-  };
-  const PAL = PALETTES[CFG.palette] || PALETTES.mono;
-
-  /* three accents, borrowed from the brief, used almost nowhere */
-  const ACCENT = { crimson: '#c2183a', rose: '#ff6b91', gold: '#d6b36a' };
+  /* ── one ink, and only one ──────────────────────────────────────────
+     Every character on the canvas is this exact white at this exact
+     opacity. Tone comes from which glyph is drawn and nothing else —
+     no palette, no ramp of greys, no per-region shading.              */
+  const INK = '#ffffff';
+  const INK_ALPHA = 1;
 
   /* ── glyph ramps ───────────────────────────────────────────────────── */
-  const RAMP_ASCII  = ['·', '.', ':', '-', '=', '+', '*', '#', '%', '@'];
-  const RAMP_TYPE   = ['·', '.', ':', '-', '=', '+', '*', '8', 'B', 'W', 'M', '$', '&', 'O', 'X', '#', '%', '@'];
+  // ordered strictly by measured ink coverage (tools/preview.py prints it),
+  // so a bright cell is always denser than the cell below it
+  const RAMP_ASCII  = ['·', '.', ':', '-', '~', '*', '+', '=', '%', '@', '#'];
+  const RAMP_TYPE   = ['·', '.', ':', '-', '*', '+', '=', 'X', 'W', '&', '$', '@', 'B', '#'];
   const RAMP_HEARTS = ['·', '˙', '✧', '✦', '♡', '❀', '✿', '❁', '♥'];
   const RAMP_WORDS  = ['·', '.', '·', 'i', 'l', 'o', 'v', 'e', 'y', '♥'];
 
@@ -109,7 +103,6 @@
   const TONE_GAIN = 2.00;
   const EDGE_GAIN = 0.30;   // edges carry the eyes, brows, lips, jaw
   const DENS_MAX = 0.95;
-  const ALPHA_FLOOR = 0.42; // thin glyphs still need to be seen
   const FONT_K = 1.00;      // glyph advance == cell width: no smearing
 
   /* ── dom ───────────────────────────────────────────────────────────── */
@@ -143,22 +136,18 @@
   let W = 0, H = 0, DPR = 1;
   let cellH = 0, cellW = 0, fontPx = 0, gw = 0, gh = 0, ox = 0, oy = 0;
   let stride = 1, gcols = 0, grows = 0;
-  let base = null, glowCv = null, revealCv = null, revealCtx = null;
+  let base = null, revealCv = null, revealCtx = null;
   let baseDPR = 1;
   let cells = [], cellMap = null, arrivedCount = 0;
 
   let started = false, startedAt = 0, revealed = false;
   let phase = 'intro';        // intro → reveal → phrases → birthday → letter → forever
   let lastT = 0;
-  let paletteLUT = [];
   let timers = [];
 
   const pointer = { x: -9e9, y: -9e9, inside: false, alive: 0, sx: 0, sy: 0 };
   const particles = [];
-  let live = [];
-  let phrases = [];
   let orbitEls = [];
-  let bloom = null;
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -186,22 +175,7 @@
   }
   const fieldAt = (c, r) => 0.62 * fnoise(c, r, 9, 31) + 0.38 * fnoise(c, r, 4, 47);
 
-  /* ── colour ────────────────────────────────────────────────────────── */
-  function hexToRgb(h) {
-    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  }
-  function buildLUT() {
-    const stops = PAL.stops.map(hexToRgb);
-    paletteLUT = [];
-    const N = 64;
-    for (let i = 0; i < N; i++) {
-      const t = (i / (N - 1)) * (stops.length - 1);
-      const i0 = Math.floor(t), i1 = Math.min(stops.length - 1, i0 + 1), f = t - i0;
-      const a = stops[i0], b = stops[i1];
-      paletteLUT.push(`rgb(${Math.round(lerp(a[0], b[0], f))},${Math.round(lerp(a[1], b[1], f))},${Math.round(lerp(a[2], b[2], f))})`);
-    }
-  }
-  const colorAt = b => paletteLUT[clamp(Math.round(b * 63), 0, 63)];
+  /* every character is drawn with exactly these two values */
 
   /* ── layout ────────────────────────────────────────────────────────── */
   function layout() {
@@ -239,9 +213,7 @@
     oy = padTop + (availH - gh) / 2;
 
     buildBase();
-    buildPhrases();
     layoutOrbit();
-    reseedLive();
   }
 
   /* ── bake every character once ─────────────────────────────────────── */
@@ -303,11 +275,8 @@
         const idx = clamp(Math.floor(hv * N * 0.999), 0, N - 1);
         const glyph = RAMP[idx];
 
-        const cb = clamp(0.10 + tone * 0.95 + ed * 0.20, 0, 1);
-        const alpha = clamp(ALPHA_FLOOR + dens * (1 - ALPHA_FLOOR), 0, 1);
-
-        b.globalAlpha = alpha;
-        b.fillStyle = colorAt(cb);
+        b.globalAlpha = INK_ALPHA;
+        b.fillStyle = INK;
         b.fillText(glyph, gc * cellW + cellW * 0.5, cy);
 
         // when does this one arrive, and from where?
@@ -317,8 +286,8 @@
 
         const cell = {
           gc, gr, glyph,
-          color: colorAt(cb),
-          alpha,
+          color: INK,
+          alpha: INK_ALPHA,
           delay: delay01,
           dur: 0.55 + h2 * 0.45,
           angle: h1 * TAU,
@@ -332,114 +301,12 @@
     }
     b.globalAlpha = 1;
 
-    buildGlow();
     console.debug(`[portrait] ${gcols}×${grows} cells (stride ${stride}), ${cells.length} characters, ${(performance.now() - t0).toFixed(0)}ms`);
   }
 
-  /* soft bloom: two blurred copies, screened on top while drawing */
-  function buildGlow() {
-    glowCv = document.createElement('canvas');
-    glowCv.width = base.width;
-    glowCv.height = base.height;
-    const g = glowCv.getContext('2d');
-    g.setTransform(baseDPR, 0, 0, baseDPR, 0, 0);
-
-    let ok = false;
-    try { g.filter = 'blur(2px)'; ok = g.filter === 'blur(2px)'; } catch (e) { ok = false; }
-
-    if (ok) {
-      g.filter = `blur(${Math.max(2, fontPx * 0.45).toFixed(1)}px)`;
-      g.globalAlpha = 0.9;
-      g.drawImage(base, 0, 0, gw, gh);
-      g.filter = `blur(${Math.max(8, fontPx * 1.8).toFixed(1)}px)`;
-      g.globalAlpha = 0.55;
-      g.drawImage(base, 0, 0, gw, gh);
-      g.filter = 'none';
-    } else {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU;
-        g.globalAlpha = 0.15;
-        g.drawImage(base, Math.cos(a) * 3, Math.sin(a) * 3, gw, gh);
-      }
-    }
-    g.globalAlpha = 1;
-  }
-
-  /* ── layer 2 — love phrases, only where the face isn't ─────────────── */
-  function buildPhrases() {
-    phrases = [];
-    if (!P || !P.bright) return;
-    const bright = P.bright;
-    const maxW = gw * 0.62;
-
-    const isQuiet = (gc, gr) => {
-      for (let d = 0; d < stride; d++) {
-        const row = bright[gr * stride + d] || [];
-        for (let e = 0; e < stride; e++) {
-          if ((row[gc * stride + e] || 0) / 100 > 0.24) return false;
-        }
-      }
-      return true;
-    };
-
-    const size = Math.max(9, Math.min(13, cellH * 1.5));
-    ctx.save();
-    ctx.font = `200 ${size.toFixed(1)}px ${MONO}`;
-    const wanted = coarse ? 7 : 12;
-
-    for (let i = 0; i < wanted * 6 && phrases.length < wanted; i++) {
-      const p = PHRASES[Math.floor(Math.random() * PHRASES.length)];
-      const w = ctx.measureText(p.t).width;
-      if (w > maxW) continue;
-
-      for (let tries = 0; tries < 24; tries++) {
-        const gr = 1 + Math.floor(Math.random() * (grows - 2));
-        const span = Math.max(1, Math.ceil(w / cellW));
-        const gc = Math.floor(Math.random() * Math.max(1, gcols - span));
-        let quiet = true;
-        for (let k = 0; k < span && quiet; k++) quiet = isQuiet(gc + k, gr);
-        if (!quiet) continue;
-        phrases.push({
-          text: p.t,
-          x: ox + gc * cellW,
-          y: oy + gr * cellH + cellH * 0.5,
-          w,
-          size,
-          base: rand(0.05, 0.13),
-          phase: rand(0, TAU),
-          sway: rand(6, 22),
-          speed: rand(0.05, 0.16),
-        });
-        break;
-      }
-    }
-    ctx.restore();
-  }
-
-  function updatePhrases(t) {
-    for (const p of phrases) {
-      p.dx = Math.sin(t * p.speed + p.phase) * p.sway;
-      p.pulse = 0.65 + 0.35 * Math.sin(t * 0.7 + p.phase * 1.7);
-    }
-  }
-
-  function drawPhrases(alphaMul) {
-    if (!phrases.length) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(ox - 4, oy - 4, gw + 8, gh + 8);
-    ctx.clip();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = PAL.word + '1)';
-    for (const p of phrases) {
-      ctx.globalAlpha = p.base * (p.pulse || 1) * alphaMul;
-      ctx.font = `200 ${p.size.toFixed(1)}px ${MONO}`;
-      ctx.fillText(p.text, p.x + (p.dx || 0), p.y);
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  }
+  /* layer 2 — love in other languages lives outside the portrait now:
+     the ticker above her, and the phrases that orbit her in scene 3.
+     Nothing is ever drawn on top of the characters. */
 
   /* ── scene 3 — phrases orbiting her, in the page ────────────────────── */
   const ORBIT_KEYS = ['I love you', 'Je t\'aime', 'Te amo', 'నేను నిన్ను ప్రేమిస్తున్నాను',
@@ -481,12 +348,7 @@
 
   /* ── layer 4 — hearts and sparks ───────────────────────────────────── */
   const HEART_GLYPHS = ['♥', '♡', '✦', '✧', '·'];
-  const HEART_TINTS = [ACCENT.rose, ACCENT.crimson, '#ffffff', '#ffffff', '#ffffff'];
-
-  function heartColor() {
-    const i = Math.random() < 0.34 ? Math.floor(rand(0, 2)) : 2 + Math.floor(rand(0, 3));
-    return HEART_TINTS[i];
-  }
+  const heartColor = () => INK;
 
   function spawnAmbient(dt) {
     if (reduceMotion) return;
@@ -561,43 +423,10 @@
       ctx.globalAlpha = a;
       ctx.font = `${p.size.toFixed(1)}px ${MONO}`;
       ctx.fillStyle = p.color;
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = p.kind === 'trail' ? 14 : 9;
       ctx.fillText(p.glyph, 0, 0);
       ctx.restore();
     }
-    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
-  }
-
-  /* ── twinkles living inside the portrait ───────────────────────────── */
-  function reseedLive() {
-    live = [];
-    if (reduceMotion) return;
-    const n = coarse ? 60 : 120;
-    for (let i = 0; i < n; i++) live.push(newLive(true));
-  }
-
-  function newLive(seedling) {
-    let cell = null;
-    for (let tries = 0; tries < 14; tries++) {
-      const c = cells[Math.floor(Math.random() * cells.length)];
-      if (c && c.alpha > 0.6) { cell = c; break; }
-    }
-    if (!cell) cell = cells[0];
-    return {
-      cell,
-      t: seedling ? Math.random() * 2 : 0,
-      dur: rand(0.8, 2.8),
-      glyph: Math.random() < 0.34 ? '♥' : (Math.random() < 0.5 ? '✦' : '✧'),
-    };
-  }
-
-  function updateLive(dt) {
-    for (let i = 0; i < live.length; i++) {
-      live[i].t += dt;
-      if (live[i].t > live[i].dur) live[i] = newLive(false);
-    }
   }
 
   /* ── the assembly ──────────────────────────────────────────────────── */
@@ -656,7 +485,7 @@
     ctx.globalAlpha = 1;
   }
 
-  /* ── cursor: characters part, light follows ────────────────────────── */
+  /* ── cursor: the characters step aside and come back ──────────────── */
   function cursorEffect(t, beat) {
     if (reduceMotion) return;
     if (!pointer.inside || !pointer.alive) return;
@@ -690,6 +519,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `${fontPx.toFixed(2)}px ${MONO}`;
+    ctx.globalAlpha = INK_ALPHA;
 
     for (let gr = gr0; gr <= gr1; gr++) {
       for (let gc = gc0; gc <= gc1; gc++) {
@@ -711,26 +541,12 @@
         const x = hx + ux * push + (-uy) * swirl;
         const y = hy + uy * push + (ux) * swirl;
 
-        ctx.globalAlpha = clamp(cell.alpha * (0.75 + k * 0.9), 0, 1);
-        ctx.fillStyle = cell.color;
+        ctx.fillStyle = INK;
         ctx.fillText(cell.glyph, x, y);
       }
     }
     ctx.restore();
     ctx.globalAlpha = 1;
-
-    // the light that follows the cursor
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const light = ctx.createRadialGradient(px, py, 0, px, py, R * 2.1);
-    light.addColorStop(0, `rgba(255,255,255,${0.10 + beat * 0.03})`);
-    light.addColorStop(0.4, 'rgba(220,225,240,0.045)');
-    light.addColorStop(1, 'rgba(200,210,230,0)');
-    ctx.fillStyle = light;
-    ctx.beginPath();
-    ctx.arc(px, py, R * 2.1, 0, TAU);
-    ctx.fill();
-    ctx.restore();
   }
 
   /* ── the heartbeat ─────────────────────────────────────────────────── */
@@ -769,16 +585,7 @@
     ctx.scale(breath, breath);
     ctx.translate(-W / 2, -H / 2);
 
-    /* bloom */
-    if (glowCv && revealed) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.30 + beat * 0.16;
-      ctx.drawImage(glowCv, ox, oy, gw, gh);
-      ctx.restore();
-    }
-
-    /* the portrait */
+    /* the portrait — characters, one white, one opacity, nothing else */
     if (started) {
       if (revealed) {
         ctx.globalAlpha = 1;
@@ -794,80 +601,10 @@
       }
     }
 
-    /* CRT refresh band */
-    if (revealed && !reduceMotion) {
-      const period = 8.5;
-      const k = (t % period) / period;
-      const bandH = Math.max(50, gh * 0.15);
-      const bandY = oy - bandH + k * (gh + bandH * 2);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(ox - 24, bandY, gw + 48, bandH);
-      ctx.clip();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.16 + beat * 0.07;
-      ctx.drawImage(base, ox, oy, gw, gh);
-      const edge = ctx.createLinearGradient(0, bandY, 0, bandY + bandH);
-      edge.addColorStop(0, 'rgba(255,255,255,0)');
-      edge.addColorStop(0.5, 'rgba(255,255,255,0.05)');
-      edge.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = edge;
-      ctx.fillRect(ox - 24, bandY, gw + 48, bandH);
-      ctx.restore();
-    }
-
-    /* twinkles */
-    if (revealed && !reduceMotion) {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (const L of live) {
-        const pr = L.t / L.dur;
-        const env = Math.sin(Math.PI * clamp(pr, 0, 1));
-        if (env < 0.06) continue;
-        const cx = ox + L.cell.gc * cellW + cellW * 0.5;
-        const cy = oy + L.cell.gr * cellH + cellH * 0.5;
-        ctx.globalAlpha = env * 0.7;
-        ctx.font = `${(fontPx * (1 + env * 0.15)).toFixed(1)}px ${MONO}`;
-        ctx.fillStyle = L.glyph === '♥' && Math.random() < 0.7 ? '#ffffff' : PAL.spark;
-        ctx.shadowColor = 'rgba(255,255,255,0.95)';
-        ctx.shadowBlur = 12 * env;
-        ctx.fillText(L.glyph, cx, cy);
-      }
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 1;
-    }
-
-    /* the phrases hiding in the dark parts of her */
-    if (revealed) {
-      drawPhrases(clamp((el - 2) / 2.5, 0, 1) * (phase === 'intro' ? 0 : 1));
-    }
-
     /* you */
     cursorEffect(t, beat);
 
     ctx.restore();
-
-    /* bloom pops (clicks, the reveal) */
-    if (bloom) {
-      const bt = (performance.now() - bloom.t0) / 1000;
-      if (bt > bloom.dur) bloom = null;
-      else {
-        const k = bt / bloom.dur;
-        const rad = bloom.r0 + (bloom.r1 - bloom.r0) * easeOut(k);
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(bloom.x, bloom.y, 0, bloom.x, bloom.y, rad);
-        g.addColorStop(0, `rgba(255,255,255,${0.14 * (1 - k)})`);
-        g.addColorStop(0.55, 'rgba(255,107,145,' + (0.05 * (1 - k)).toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(200,210,230,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(bloom.x, bloom.y, rad, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
 
     /* hearts & sparks, in screen space */
     spawnAmbient(dt);
@@ -876,8 +613,6 @@
       if (Math.random() < dt * 16) spawnTrail(pointer.x + rand(-8, 8), pointer.y + rand(-8, 8), 1, 0.55);
     }
     updateParticles(dt);
-    updateLive(dt);
-    updatePhrases(t);
     drawParticles();
 
     if (started && el > 14) hint.classList.add('fade');
@@ -885,7 +620,6 @@
 
   function burstAt(x, y, n = 22, power = 1) {
     spawnTrail(x, y, n, power);
-    bloom = { x, y, t0: performance.now(), dur: 1.1, r0: 16, r1: Math.max(W, H) * 0.3 };
   }
 
   /* ── the scenes ────────────────────────────────────────────────────── */
@@ -1152,7 +886,6 @@
 
   /* ── boot ──────────────────────────────────────────────────────────── */
   function boot() {
-    buildLUT();
     layout();
     buildOrbit();
     layoutOrbit();
@@ -1176,7 +909,6 @@
     characters: cells.length,
     arrived: arrivedCount,
     particles: particles.length,
-    phrases: phrases.length,
     orbit: orbitEls.length,
     finaleShown: finale.classList.contains('show'),
   });

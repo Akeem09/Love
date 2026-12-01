@@ -35,11 +35,9 @@ window.LOVE_CONFIG = {
      e.g. "assets/song.mp3"  ·  leave "" for silence */
   musicFile: "",
 
-  /* "mono" (white on black) | "frost" (the faintest cool tint) */
-  palette: "mono",
-
-  /* how the portrait is built:
-     "ascii"  — the classic terminal ramp, white on black
+  /* how the portrait is built. every glyph is pure white at full opacity —
+     the only thing that varies is which character was chosen.
+     "ascii"  — the classic terminal ramp (the default)
      "type"   — a heavier typographic ramp (@ # % 8 B M W $ & O X …)
      "hearts" — hearts and blossoms form her face
      "words"  — the face is drawn out of letters from "I love you" */
