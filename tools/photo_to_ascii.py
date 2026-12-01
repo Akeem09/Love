@@ -56,7 +56,8 @@ def crop_box(img: Image.Image, aspect: float, zoom: float, focus_y: float,
 # ──────────────────────────────────────────────────────────────────────
 def tone_map(gray: Image.Image, local_radius: float, local_amount: float,
              lo_pct: float, hi_pct: float, gamma: float,
-             contrast: float = 1.0, local_gain: float = 1.45) -> np.ndarray:
+             contrast: float = 1.0, local_gain: float = 1.45,
+             anchor_gain: float = 1.35) -> np.ndarray:
     """Local contrast → percentile stretch → gamma. Returns floats 0..1."""
     a = np.asarray(gray, dtype=np.float32) / 255.0
 
@@ -65,13 +66,25 @@ def tone_map(gray: Image.Image, local_radius: float, local_amount: float,
     blur = np.asarray(gray.filter(ImageFilter.GaussianBlur(local_radius)),
                       dtype=np.float32) / 255.0
     a = a + (a - blur) * local_amount
-    a = np.clip(local_norm(a, (5, 5), local_gain), 0.0, 1.0)
+    # deliberately NOT clipped here: the percentile stretch below needs the
+    # full spread, and clipping now would flatten the gradients we just made
+    a = local_norm(a, (5, 5), local_gain)
 
     lo, hi = np.percentile(a, [lo_pct, hi_pct])
     if hi - lo < 1e-3:
         lo, hi = float(a.min()), float(a.max()) + 1e-6
 
     a = np.clip((a - lo) / (hi - lo), 0.0, 1.0)
+
+    # anchor the mid-tone to grey. A soft, frontally lit face otherwise sits
+    # near white everywhere, every cell goes dense, and the portrait turns into
+    # a flat blob of hearts. This re-centres her skin on 0.5 so the glyph ramp
+    # has somewhere to go in both directions.
+    if anchor_gain > 0:
+        fg = a[a > 0.08]
+        med = float(np.median(fg)) if fg.size > 32 else 0.5
+        a = np.clip(0.5 + (a - med) * anchor_gain, 0.0, 1.0)
+
     a = np.power(a, gamma)
 
     # gentle S-curve: pushes the mid-tones apart so the glyph ramp has
@@ -106,21 +119,29 @@ def local_norm(a: np.ndarray, tiles: tuple[int, int] = (5, 5),
 
 
 def edge_map(img: Image.Image, cols: int, rows: int, ss: int = 3) -> np.ndarray:
-    """Sobel detail at ss× resolution, then averaged down to the grid."""
-    g = np.asarray(img.convert("L").resize((cols * ss, rows * ss), Image.LANCZOS),
-                   dtype=np.float32) / 255.0
+    """Sobel detail, normalised against a high percentile rather than the max.
+
+    Dividing by the maximum lets one specular highlight (a hair shine, a window)
+    crush every other edge to nothing, which is what makes a soft portrait look
+    like noise. Dividing by the 98th percentile keeps the whole face legible.
+    """
+    small = img.convert("L").resize((cols * ss, rows * ss), Image.LANCZOS)
+    # restore a little bite: phone photos are often soft to begin with
+    small = small.filter(ImageFilter.UnsharpMask(radius=2, percent=120, threshold=2))
+    g = np.asarray(small, dtype=np.float32) / 255.0
     g = g - g.mean()
+
     gx = np.zeros_like(g)
     gy = np.zeros_like(g)
     gx[:, 1:-1] = g[:, 2:] - g[:, :-2]
     gy[1:-1, :] = g[2:, :] - g[:-2, :]
     mag = np.hypot(gx, gy)
-    mag = mag / (mag.max() + 1e-6)
-    mag = np.power(mag, 0.72)
-    # box-average down to grid size
+
+    ref = float(np.percentile(mag, 98)) or 1.0
+    mag = np.clip(mag / (ref + 1e-6), 0, 1) ** 0.60
+
     mag = mag.reshape(rows, ss, cols, ss).mean(axis=(1, 3))
-    mag = mag / (mag.max() + 1e-6)
-    return mag
+    return np.clip(mag, 0, 1)
 
 
 def vignette(cols: int, rows: int, strength: float) -> np.ndarray:
@@ -148,7 +169,8 @@ def build(args):
     small = gray.resize((cols, rows), Image.LANCZOS)
 
     toned = tone_map(small, args.detail_radius, args.local, args.pct[0],
-                     args.pct[1], args.gamma, args.contrast, args.local_gain)
+                     args.pct[1], args.gamma, args.contrast, args.local_gain,
+                     args.anchor)
     edges = edge_map(face, cols, rows)
     vig = vignette(cols, rows, args.vignette)
 
@@ -220,6 +242,8 @@ def main():
                     default=(0.8, 99.6), help="percentiles for the tone stretch")
     ap.add_argument("--gamma", type=float, default=0.92)
     ap.add_argument("--contrast", type=float, default=1.12, help="S-curve strength")
+    ap.add_argument("--anchor", type=float, default=1.35,
+                    help="centre her skin on mid-grey (0 = off)")
     ap.add_argument("--local-gain", type=float, default=1.45,
                     help="local normalisation gain (1 = off, 1.6 = punchy)")
     ap.add_argument("--vignette", type=float, default=0.92)
