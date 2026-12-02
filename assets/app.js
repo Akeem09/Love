@@ -395,22 +395,22 @@
       x: (opts && opts.x != null) ? opts.x : rand(0, W),
       y: (opts && opts.y != null) ? opts.y : H + rand(10, 60),
       vx: (opts && opts.vx != null) ? opts.vx : rand(-7, 7),
-      vy: (opts && opts.vy != null) ? opts.vy : rand(-30, -11),
-      size: big ? rand(1.7, 3.1) * base : rand(0.55, 1.35) * base,
+      vy: (opts && opts.vy != null) ? opts.vy : rand(-38, -13),
+      size: big ? rand(1.9, 3.6) * base : rand(0.6, 1.6) * base,
       glyph: big
         ? (Math.random() < 0.5 ? '♥' : '♡')
         : ['♥', '♡', '✦', '✧'][Math.floor(Math.random() * 4)],
       color: INK,
-      alpha: big ? rand(0.045, 0.10) : rand(0.12, 0.40),
+      alpha: big ? rand(0.07, 0.16) : rand(0.20, 0.58),
       rot: rand(-0.25, 0.25),
       vr: rand(-0.35, 0.35),
       // a slow lateral sway and a slow size pulse — this is what makes it
       // feel alive rather than like things on rails
-      sway: rand(5, 18),
+      sway: rand(6, 24),
       swayF: rand(0.35, 1.05),
       swayP: rand(0, TAU),
       pulseF: rand(0.6, 1.9),
-      pulseA: big ? rand(0.02, 0.05) : rand(0.05, 0.13),
+      pulseA: big ? rand(0.03, 0.08) : rand(0.07, 0.18),
       life: 0,
       ttl: big ? rand(18, 32) : rand(9, 20),
       kind: 'ambient',
@@ -420,17 +420,22 @@
   function spawnAmbient(dt) {
     if (reduceMotion) return;
     const intro = !started;
-    const cap = coarse ? (intro ? 30 : 20) : (intro ? 78 : 46);
-    const rate = intro ? (coarse ? 3.6 : 7.0) : (coarse ? 1.1 : 1.9);
-    if (particles.length < cap && Math.random() < dt * rate) {
-      particles.push(makeHeart({ big: Math.random() < 0.16 }));
+    const cap = coarse ? (intro ? 70 : 44) : (intro ? 180 : 104);
+    const rate = intro ? (coarse ? 9 : 18) : (coarse ? 2.6 : 4.6);
+    const want = Math.min(3, 1 + Math.floor(dt * rate));   // catch up on slow frames
+    let made = 0;
+    for (let i = 0; i < want; i++) {
+      if (particles.length >= cap) break;
+      if (Math.random() > dt * rate / want) continue;
+      particles.push(makeHeart({ big: Math.random() < 0.20 }));
+      made++;
     }
   }
 
   /* the page opens with a soft puff of hearts from the lower half */
   function welcomeHearts() {
     if (reduceMotion) return;
-    const n = coarse ? 14 : 26;
+    const n = coarse ? 34 : 62;
     for (let i = 0; i < n; i++) {
       const h = makeHeart({
         x: rand(W * 0.12, W * 0.88),
@@ -440,7 +445,7 @@
         big: Math.random() < 0.12,
       });
       h.life = -rand(0, 1.2);        // staggered, so they don't all pulse together
-      h.ttl = rand(10, 21);
+      h.ttl = rand(10, 22);
       h.alpha *= 0.9;
       particles.push(h);
     }
