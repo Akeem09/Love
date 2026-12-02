@@ -334,8 +334,8 @@ body.scene-5 .finale-sub { margin-top: 0.8rem; opacity: 0.38; font-size: clamp(0
 .letter-body .lp {
   font-family: var(--serif);
   font-weight: 300;
-  font-size: clamp(1.02rem, 1.42vw, 1.17rem);
-  line-height: 1.98;
+  font-size: clamp(1.06rem, 1.5vw, 1.3rem);
+  line-height: 1.94;
   letter-spacing: 0.002em;
   color: rgba(255, 255, 255, 0.78);
   margin: 0 0 1.55em;
@@ -392,7 +392,7 @@ body.scene-5 .finale-sub { margin-top: 0.8rem; opacity: 0.38; font-size: clamp(0
   margin: 0 0 1.05em;
   font-family: var(--serif);
   font-weight: 300;
-  font-size: clamp(1.02rem, 1.5vw, 1.17rem);
+  font-size: clamp(1.04rem, 1.45vw, 1.24rem);
   line-height: 1.72;
   color: rgba(255, 255, 255, 0.85);
   opacity: 0;
@@ -667,7 +667,7 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
   .intro-line { font-size: clamp(1.1rem, 5.2vw, 1.5rem); line-height: 1.7; }
   .finale-title { letter-spacing: 0.1em; }
   .finale { padding: 0 1.5rem; }
-  .letter-body .lp { font-size: 1.06rem; line-height: 1.9; font-weight: 400; }
+  .letter-body .lp { font-size: 1.12rem; line-height: 1.88; font-weight: 400; }
   .letter-body .beat { font-size: 1.14rem; }
   .letter-body .big { font-size: 1.38rem; }
   .letter-body .refrain { font-size: 1.28rem; }
