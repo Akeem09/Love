@@ -21,7 +21,7 @@ window.LOVE_CONFIG = {
   signoff: "",
 
   /* the last thing on the page */
-  forever: "Forever my favourite person.",
+  forever: "Mine Forever❤",
 
   /* music: drop an mp3 in assets/ and write its path here,
      e.g. "assets/song.mp3"  ·  leave "" for silence */
