@@ -208,8 +208,16 @@ dashes. It is also what makes her face evenly lit — nothing can print solid.
 **Read.** Scene 5 is a real reading surface. The section scrolls, and an
 `IntersectionObserver` lights each block as it comes into view; a hairline at the
 top of the screen shows how much is left. Nothing is timed, so the letter can be
-any length. Without `IntersectionObserver`, or with reduced motion, every block
-is simply present.
+any length.
+
+**Reading light.** On every scroll frame — one `requestAnimationFrame`, reads then
+writes — each block gets a `--focus` between 0.34 and 1 based on how far it is
+from a focus line 40% down the screen. The block she is reading is at full
+brightness; the rest of the letter falls back behind it, and long paragraphs stay
+lit for their whole length because they straddle the line. Display lines (the
+beats, the big lines, the refrain, the closing word) wipe up from the baseline
+instead of fading, and the portrait drifts 52px across the whole letter for a
+little depth. All of it is off under reduced motion.
 
 **Live.** White hearts drift from the first frame — thicker while the invitation
 is on screen (up to ~180), thinning out once she starts so the portrait stays the subject.
