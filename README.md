@@ -110,20 +110,34 @@ ways and measuring the result against the photo.
 
 ## 4 · Change what it says
 
-Everything is in `assets/config.js`.
+**The letter is in `assets/letter.js`.** It is a list of blocks, and the `k` on
+each one is how it gets set:
 
 ```js
-herName: "Anu",               // HAPPY BIRTHDAY, ANU
-greeting: "Anu,",             // how the letter opens
+{ k: 'p',       text: "an ordinary paragraph" }
+{ k: 'beat',    text: "a short line, larger and italic" }
+{ k: 'big',     text: "a loud line" }
+{ k: 'refrain', text: "the emotional centre — larger, italic, with a rose halo" }
+{ k: 'litany',  items: ["one line", "another line"] }   // revealed one by one
+{ k: 'final',   text: "the closing word, set in mono" }
+```
+
+Leave out `k` and it is a paragraph. It is about 2,400 words at the moment;
+the timings are all driven by scrolling, so length costs nothing.
+
+**The card and the small copy are in `assets/config.js`:**
+
+```js
+herName: "Anu",                       // HAPPY BIRTHDAY, ANU
+greeting: "Anuuu, My loveee❤️",        // how the letter opens
 finaleTitle: "Happy Birthday",
 finaleSub: "Happy Birthday, my favourite person.",
-letter: [ ... ],              // one string per paragraph
 forever: "Forever my favourite person.",
 ```
 
-A paragraph that is exactly `I love you.` is set in spaced-out small caps. The
-scene timings (how long she looks at the portrait before the birthday card
-arrives) are the `later(showBirthday, 6200)` line in `app.js`.
+The scene timings (how long she looks at the portrait before the card arrives,
+and before the letter) are the `later(showBirthday, 6200)` and
+`later(showLetter, 5200)` lines in `app.js`.
 
 The languages are the `PHRASES` array at the top of `app.js` — the ticker, the
 phrases drifting in the dark parts of the portrait, and the ones orbiting her all
@@ -182,14 +196,20 @@ it is written into the reveal surface — drawn exactly once, never redrawn.
 only thing on the page — no scrim, no scanlines, no grain, no vignette, no bloom,
 no glow, no shadow.
 
-And every character's *weight* is confined to a narrow band — `INK_LO = 0.16` to
-`INK_HI = 0.62` in `app.js`. The photograph only ranks one cell against another
-inside that band; it can never push a cheek or a forehead to a solid glyph, which
-is what used to make parts of her face look lit from inside. Raise `INK_HI` and
-the portrait gains contrast and blowout; lower it and it flattens into an even
-stipple. The ramp is
-ordered by measured ink coverage (`· . : - ~ * + = % @ #`, lightest to densest),
-so a brighter cell is always a denser character.
+**The band.** Brightness is ranked between `TONE_LO = 0.22` and
+`TONE_LO + TONE_SPAN` (0.84) and that rank becomes a *density* between `INK_LO = 0.04` and
+`INK_HI = 0.96`; the density then picks a glyph from the ramp, which is ordered
+by measured ink coverage — `· . : - ~ * + = %`, lightest to densest — so a
+brighter cell is always a denser character. The ramp deliberately stops at `%`:
+the ceiling is enforced by which characters exist rather than by squeezing the
+band, because squeezing it is what left the portrait looking like dots and
+dashes. It is also what makes her face evenly lit — nothing can print solid.
+
+**Read.** Scene 5 is a real reading surface. The section scrolls, and an
+`IntersectionObserver` lights each block as it comes into view; a hairline at the
+top of the screen shows how much is left. Nothing is timed, so the letter can be
+any length. Without `IntersectionObserver`, or with reduced motion, every block
+is simply present.
 
 **Live.** White hearts drift from the first frame — thicker while the invitation
 is on screen (up to ~180), thinning out once she starts so the portrait stays the subject.

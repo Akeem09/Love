@@ -49,6 +49,19 @@ try:
     else:
         notes.append(f'finale will read "Happy Birthday, {name.group(1)}"')
 
+    try:
+        letter = read("assets/letter.js")
+        blocks = len(re.findall(r"\{\s*k:", letter))
+        if blocks < 5:
+            problems.append("assets/letter.js has almost nothing in it — the letter will be empty.")
+        else:
+            greet = re.search(r'greeting:\s*"([^"]*)"', cfg)
+            notes.append("letter: %d blocks · greets her with %r" % (blocks, greet.group(1) if greet else "?"))
+        if "letter.js" not in read("index.html"):
+            problems.append("index.html never loads assets/letter.js — the letter will be empty.")
+    except FileNotFoundError:
+        problems.append("assets/letter.js is missing — the letter will be empty.")
+
     if "musicFile" in cfg:
         mf = re.search(r'musicFile:\s*"([^"]*)"', cfg)
         if not mf or not mf.group(1).strip():
