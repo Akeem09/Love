@@ -384,25 +384,65 @@
   const HEART_GLYPHS = ['♥', '♡', '✦', '✧', '·'];
   const heartColor = () => INK;
 
+  /* Hearts are the one thing moving from the very first frame — before she
+     clicks anything, the intro should already be breathing. They arrive
+     thicker while the invitation is on screen, then thin out to a drift so
+     the portrait stays the subject. */
+  function makeHeart(opts) {
+    const big = opts && opts.big;
+    const base = Math.max(9, cellH * 1.4);
+    return {
+      x: (opts && opts.x != null) ? opts.x : rand(0, W),
+      y: (opts && opts.y != null) ? opts.y : H + rand(10, 60),
+      vx: (opts && opts.vx != null) ? opts.vx : rand(-7, 7),
+      vy: (opts && opts.vy != null) ? opts.vy : rand(-30, -11),
+      size: big ? rand(1.7, 3.1) * base : rand(0.55, 1.35) * base,
+      glyph: big
+        ? (Math.random() < 0.5 ? '♥' : '♡')
+        : ['♥', '♡', '✦', '✧'][Math.floor(Math.random() * 4)],
+      color: INK,
+      alpha: big ? rand(0.045, 0.10) : rand(0.12, 0.40),
+      rot: rand(-0.25, 0.25),
+      vr: rand(-0.35, 0.35),
+      // a slow lateral sway and a slow size pulse — this is what makes it
+      // feel alive rather than like things on rails
+      sway: rand(5, 18),
+      swayF: rand(0.35, 1.05),
+      swayP: rand(0, TAU),
+      pulseF: rand(0.6, 1.9),
+      pulseA: big ? rand(0.02, 0.05) : rand(0.05, 0.13),
+      life: 0,
+      ttl: big ? rand(18, 32) : rand(9, 20),
+      kind: 'ambient',
+    };
+  }
+
   function spawnAmbient(dt) {
     if (reduceMotion) return;
-    const cap = coarse ? 26 : 54;
-    if (particles.length < cap && Math.random() < dt * (coarse ? 1.4 : 2.2)) {
-      particles.push({
-        x: rand(0, W),
-        y: H + 20,
-        vx: rand(-7, 7),
-        vy: rand(-30, -11),
-        size: rand(0.5, 1.2) * Math.max(9, cellH * 1.4),
-        glyph: HEART_GLYPHS[Math.floor(rand(0, 3))],
-        color: heartColor(),
-        alpha: rand(0.10, 0.34),
-        rot: rand(-0.3, 0.3),
-        vr: rand(-0.4, 0.4),
-        life: 0,
-        ttl: rand(10, 24),
-        kind: 'ambient',
+    const intro = !started;
+    const cap = coarse ? (intro ? 30 : 20) : (intro ? 78 : 46);
+    const rate = intro ? (coarse ? 3.6 : 7.0) : (coarse ? 1.1 : 1.9);
+    if (particles.length < cap && Math.random() < dt * rate) {
+      particles.push(makeHeart({ big: Math.random() < 0.16 }));
+    }
+  }
+
+  /* the page opens with a soft puff of hearts from the lower half */
+  function welcomeHearts() {
+    if (reduceMotion) return;
+    const n = coarse ? 14 : 26;
+    for (let i = 0; i < n; i++) {
+      const h = makeHeart({
+        x: rand(W * 0.12, W * 0.88),
+        y: rand(H * 0.58, H * 1.02),
+        vx: rand(-26, 26),
+        vy: rand(-62, -16),
+        big: Math.random() < 0.12,
       });
+      h.life = -rand(0, 1.2);        // staggered, so they don't all pulse together
+      h.ttl = rand(10, 21);
+      h.alpha *= 0.9;
+      particles.push(h);
     }
   }
 
@@ -437,6 +477,7 @@
       p.vy += (p.kind === 'trail' ? 22 : -2.5) * dt;
       p.vx *= (1 - 1.05 * dt);
       p.x += p.vx * dt;
+      if (p.sway) p.x += Math.sin(p.life * p.swayF + p.swayP) * p.sway * dt;
       p.y += p.vy * dt;
       p.rot += p.vr * dt;
       if (p.kind === 'fall') { p.vy += 30 * dt; p.vx += Math.sin(p.life * 2.1 + p.seed) * 22 * dt; }
@@ -455,7 +496,8 @@
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot * 0.4);
       ctx.globalAlpha = a;
-      ctx.font = `${p.size.toFixed(1)}px ${MONO}`;
+      const pulse = 1 + (p.pulseA || 0) * Math.sin(p.life * (p.pulseF || 1));
+      ctx.font = `${(p.size * pulse).toFixed(1)}px ${MONO}`;
       ctx.fillStyle = p.color;
       ctx.fillText(p.glyph, 0, 0);
       ctx.restore();
@@ -923,6 +965,7 @@
     layout();
     buildOrbit();
     layoutOrbit();
+    welcomeHearts();
     requestAnimationFrame(frame);
 
     if (!P || !P.bright) console.warn('[portrait] assets/portrait.js has no portrait data.');
