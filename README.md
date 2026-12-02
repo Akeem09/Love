@@ -191,8 +191,11 @@ stipple. The ramp is
 ordered by measured ink coverage (`· . : - ~ * + = % @ #`, lightest to densest),
 so a brighter cell is always a denser character.
 
-**Live.** After that: white hearts drifting upward, a heartbeat that scales the
-whole portrait by less than half a percent, and the assembly's own particles.
+**Live.** White hearts drift from the first frame — thicker while the invitation
+is on screen, thinning out once she starts so the portrait stays the subject.
+Each one has its own lateral sway, size pulse and lifespan, and a few large faint
+ones sit behind the rest for depth. Then: a heartbeat that scales the whole
+portrait by less than half a percent, and the assembly's own particles.
 
 **You.** Point at her and the characters part — a soft void opens and the glyphs
 inside it step outward with a slight swirl, then settle back. Same white, same
