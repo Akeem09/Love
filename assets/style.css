@@ -58,7 +58,7 @@ body {
 /* the portrait is never filtered or tinted; when the letter arrives it simply
    fades back into the black */
 body.scene-4 #stage { opacity: 0.42; }
-body.scene-5 #stage { opacity: 0.24; }
+body.scene-5 #stage { opacity: 0.15; }
 
 /* Nothing is laid over the portrait. While she is the whole screen this is
    transparent; it only becomes a scrim once the letter needs something to sit
@@ -195,30 +195,58 @@ body.started .intro {
 .orbit-phrase.in { opacity: 1; }
 .orbit-phrase.dim { opacity: 0.18; }
 
-/* ── scenes 4 & 5: birthday and letter ────────────────────────────── */
+/* ── scenes 4 & 5: birthday, then the letter ────────────────────────
+   The letter is roughly 2,400 words. Timing it out paragraph by paragraph
+   was never going to work, so scene 5 is a real reading surface: the
+   section itself scrolls, and each block comes up as it crosses into view. */
 
 .finale {
   position: fixed;
   inset: 0;
   z-index: 8;
-  display: grid;
-  place-items: center;
-  padding: 7vh 6vw;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 clamp(1.4rem, 6vw, 4rem);
   opacity: 0;
   pointer-events: none;
   transition: opacity 1.8s var(--ease);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .finale.show { opacity: 1; }
 .finale.show .ghost-btn { pointer-events: auto; }
-body.scene-5 .letter-block { pointer-events: auto; }
+body.scene-5 .finale { pointer-events: auto; }
+
+.finale::-webkit-scrollbar { width: 5px; }
+.finale::-webkit-scrollbar-track { background: transparent; }
+.finale::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 99px;
+}
 
 .finale-inner {
+  max-width: 34rem;
+  margin: 0 auto;
   text-align: center;
-  max-width: 40rem;
-  width: 100%;
+}
+
+/* the birthday card owns the whole screen — then it folds up to a small
+   header so the letter starts near the top */
+.finale-head {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 8vh 0;
+  transition: min-height 1.9s var(--ease), padding 1.9s var(--ease);
+}
+
+body.scene-5 .finale-head {
+  min-height: 0;
+  padding: 15vh 0 3.4rem;
 }
 
 .finale-title {
@@ -257,101 +285,191 @@ body.scene-5 .letter-block { pointer-events: auto; }
 
 body.scene-4 .finale-sub { opacity: 1; transform: none; }
 
-.letter-block {
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: max-height 1.6s var(--ease), opacity 1.6s var(--ease), margin 1.6s var(--ease);
-}
-
 body.scene-5 .finale-title {
-  font-size: clamp(1.15rem, 3.1vw, 2.05rem);
-  letter-spacing: 0.2em;
-  opacity: 0.82;
+  font-size: clamp(1.05rem, 2.6vw, 1.7rem);
+  letter-spacing: 0.22em;
+  opacity: 0.7;
 }
 
-body.scene-5 .finale-sub { margin-top: 0.9rem; opacity: 0.5; }
+body.scene-5 .finale-sub { margin-top: 0.8rem; opacity: 0.38; font-size: clamp(0.85rem, 1.4vw, 1rem); }
 
-body.scene-5 .letter-block {
-  max-height: 58vh;
-  opacity: 1;
-  margin-top: 2rem;
-  overflow-y: auto;
-  scrollbar-width: none;
+/* ── the letter itself ─────────────────────────────────────────────── */
+
+.letter { text-align: left; }
+
+.overline {
+  margin: 0 0 1.5rem;
+  font-family: var(--sans);
+  font-size: 0.56rem;
+  font-weight: 300;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgba(214, 179, 106, 0.6);
 }
-body.scene-5 .letter-block::-webkit-scrollbar { display: none; }
 
 .greeting {
   font-family: var(--serif);
-  font-size: clamp(1.05rem, 1.7vw, 1.25rem);
-  font-weight: 400;
-  letter-spacing: 0.05em;
-  color: rgba(255, 255, 255, 0.85);
-  margin: 0 0 1.5rem;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 1.4s var(--ease), transform 1.4s var(--ease);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.7rem, 4.2vw, 2.6rem);
+  line-height: 1.3;
+  letter-spacing: 0.004em;
+  color: #fff;
+  margin: 0 0 2.6rem;
+  text-shadow: 0 0 50px rgba(255, 255, 255, 0.12);
 }
 
-.letter-body p {
+/* everything in the letter arrives the same way: up a little, and lit */
+.greeting, .letter-body > p, .letter-end, .signoff {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 1.7s var(--ease), transform 1.7s var(--ease);
+}
+
+.greeting.in, .letter-body > p.in, .letter-end.in, .signoff.in {
+  opacity: 1;
+  transform: none;
+}
+
+.letter-body .lp {
   font-family: var(--serif);
   font-weight: 300;
-  font-size: clamp(0.92rem, 1.55vw, 1.12rem);
-  line-height: 1.95;
-  letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.62);
-  margin: 0 0 1.15rem;
+  font-size: clamp(1.02rem, 1.42vw, 1.17rem);
+  line-height: 1.98;
+  letter-spacing: 0.002em;
+  color: rgba(255, 255, 255, 0.78);
+  margin: 0 0 1.55em;
+  text-wrap: pretty;
+}
+
+.letter-body .beat {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.18rem, 2.2vw, 1.5rem);
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.95);
+  text-align: center;
+  margin: 2.6em 0;
+}
+
+.letter-body .big {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  line-height: 1.35;
+  letter-spacing: 0.004em;
+  color: #fff;
+  text-align: center;
+  margin: 2.3em 0;
+  text-shadow: 0 0 60px rgba(255, 255, 255, 0.1);
+}
+
+.letter-body .refrain {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.32rem, 2.8vw, 1.92rem);
+  line-height: 1.5;
+  color: #fff;
+  text-align: center;
+  margin: 2.8em 0;
+  text-shadow: 0 0 44px rgba(255, 107, 145, 0.26), 0 0 90px rgba(194, 24, 58, 0.18);
+}
+
+/* the "I can't wait to…" litany — one line at a time */
+.litany {
+  list-style: none;
+  margin: 2.8rem 0;
+  padding: 2.2rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.litany li {
+  position: relative;
+  padding-left: 1.55em;
+  margin: 0 0 1.05em;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(1.02rem, 1.5vw, 1.17rem);
+  line-height: 1.72;
+  color: rgba(255, 255, 255, 0.85);
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 1.8s var(--ease), transform 1.8s var(--ease);
+  transition: opacity 1.2s var(--ease), transform 1.2s var(--ease);
 }
 
-.letter-body p.loud {
+.litany li:last-child { margin-bottom: 0; }
+
+.litany li::before {
+  content: "♡";
+  position: absolute;
+  left: 0;
+  top: 0.02em;
+  font-size: 0.8em;
+  color: rgba(255, 107, 145, 0.5);
+}
+
+.litany.in li { opacity: 1; transform: none; }
+
+/* the last line, set in mono so it reads as characters rather than prose */
+.letter-body .final-line {
+  font-family: var(--mono);
+  font-size: clamp(0.72rem, 1.85vw, 1rem);
+  line-height: 2;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  margin: 3rem 0 0;
+}
+
+.letter-end {
+  margin: 4.6rem 0 1rem;
+  text-align: center;
+}
+
+.glow-heart {
+  font-size: clamp(1.8rem, 3.8vw, 2.7rem);
+  line-height: 1;
+  color: var(--crimson);
+  text-shadow:
+    0 0 16px rgba(255, 107, 145, 0.6),
+    0 0 42px rgba(194, 24, 58, 0.55),
+    0 0 90px rgba(194, 24, 58, 0.3);
+  animation: heartGlow 5.4s ease-in-out infinite;
+}
+
+.forever {
+  margin: 1.9rem 0 0;
   font-family: var(--sans);
   font-weight: 200;
+  font-size: clamp(0.6rem, 1vw, 0.7rem);
   letter-spacing: 0.42em;
   text-transform: uppercase;
-  font-size: clamp(0.72rem, 1.1vw, 0.84rem);
-  color: #fff;
-  margin: 2rem 0;
+  color: var(--gold);
+  opacity: 0.9;
 }
-
-.greeting.in, .letter-body p.in { opacity: 1; transform: none; }
 
 .signoff {
   font-family: var(--serif);
   font-style: italic;
   font-size: clamp(0.95rem, 1.5vw, 1.1rem);
   color: rgba(255, 255, 255, 0.55);
-  margin: 2rem 0 0;
-  opacity: 0;
-  transition: opacity 2s var(--ease);
+  margin: 2.6rem 0 0;
 }
-.signoff.in { opacity: 1; }
-
-.forever {
-  margin: 2.4rem 0 0;
-  font-family: var(--serif);
-  font-size: clamp(0.85rem, 1.35vw, 1rem);
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--gold);
-  text-shadow: 0 0 30px rgba(214, 179, 106, 0.35);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 2.4s var(--ease), transform 2.4s var(--ease);
-}
-.forever.in { opacity: 0.92; transform: none; }
 
 .ghost-btn {
-  margin-top: 2.6rem;
+  margin: 4rem 0 6rem;
   padding: 0.85em 1.9em;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.5);
   font-family: var(--sans);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 300;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -361,7 +479,52 @@ body.scene-5 .letter-block::-webkit-scrollbar { display: none; }
 }
 
 body.scene-5 .ghost-btn { opacity: 1; }
-.ghost-btn:hover { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+.ghost-btn:hover { border-color: rgba(255, 255, 255, 0.45); color: #fff; }
+
+/* ── reading chrome: a hairline of progress, and a nudge to scroll ─── */
+
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 11;
+  background: rgba(255, 255, 255, 0.04);
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+}
+
+body.scene-5 .read-progress { opacity: 1; }
+
+.read-progress i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(214, 179, 106, 0.85), rgba(255, 107, 145, 0.7));
+}
+
+.scroll-cue {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(1.2rem, 3vh, 2rem);
+  z-index: 11;
+  margin: 0;
+  transform: translateX(-50%) translateY(6px);
+  font-family: var(--sans);
+  font-size: 0.52rem;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.32);
+  opacity: 0;
+  transition: opacity 1.6s var(--ease), transform 1.6s var(--ease);
+  animation: cueFloat 3.6s ease-in-out infinite;
+}
+
+.scroll-cue.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.scroll-cue.gone { opacity: 0; }
 
 /* ── chrome ───────────────────────────────────────────────────────── */
 
@@ -482,6 +645,16 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
   to   { opacity: 1; transform: none; filter: blur(0); }
 }
 
+@keyframes heartGlow {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50%      { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes cueFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%      { transform: translateX(-50%) translateY(-4px); }
+}
+
 @keyframes letterIn {
   0%   { opacity: 0; filter: blur(10px); transform: translateY(0.14em); }
   60%  { opacity: 1; filter: blur(0.6px); }
@@ -493,20 +666,29 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
 @media (max-width: 720px) {
   .intro-line { font-size: clamp(1.1rem, 5.2vw, 1.5rem); line-height: 1.7; }
   .finale-title { letter-spacing: 0.1em; }
-  .finale { padding: 6vh 7vw; }
-  .letter-body p { line-height: 1.85; }
+  .finale { padding: 0 1.5rem; }
+  .letter-body .lp { font-size: 1.06rem; line-height: 1.9; font-weight: 400; }
+  .letter-body .beat { font-size: 1.14rem; }
+  .letter-body .big { font-size: 1.38rem; }
+  .letter-body .refrain { font-size: 1.28rem; }
+  .letter .greeting { font-size: 1.68rem; }
+  body.scene-5 .finale-head { padding: 10vh 0 2.6rem; }
   .hint { font-size: 0.5rem; letter-spacing: 0.26em; }
   .orbit { display: none; }   /* the portrait keeps the whole screen on a phone */
-  body.scene-5 #stage { opacity: 0.16; }
+  body.scene-5 #stage { opacity: 0.10; }
 }
 
 @media (max-height: 620px) {
   .intro-fine { display: none; }
   .finale-sub { margin-top: 1rem; }
-  body.scene-5 .letter-block { max-height: 62vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .greeting, .letter-body > p, .letter-end, .signoff, .litany li {
+    transition-duration: 0.01s !important;
+    transform: none !important;
+  }
+  .glow-heart, .scroll-cue { animation: none !important; }
   .intro-line, .open-btn, .intro-fine { animation-duration: 0.6s; animation-delay: 0s !important; }
   .finale-title span { animation-duration: 0.01s !important; animation-delay: 0s !important; }
   * { scroll-behavior: auto; }

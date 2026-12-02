@@ -8,22 +8,14 @@ window.LOVE_CONFIG = {
   herName: "Anu",
 
   /* the line that opens the letter */
-  greeting: "Anu,",
+  greeting: "Anuuu, My loveee❤️",
 
   /* scene 4 — the birthday card */
   finaleTitle: "Happy Birthday",
   finaleSub: "Happy Birthday, my favourite person.",
 
-  /* scene 5 — the letter. One string per paragraph.
-     A paragraph that is exactly "I love you." is set in spaced small caps. */
-  letter: [
-    "I wanted to give you something different this time.",
-    "So I took thousands of tiny characters, words from different languages and little symbols of love, and brought them together to create something that reminds me of you.",
-    "Every little character here carries a message.",
-    "And every message says the same thing.",
-    "I love you.",
-    "Happy Birthday, my favourite person. ❤️",
-  ],
+  /* scene 5 — the letter itself lives in assets/letter.js, because it is
+     long and each block has its own typography. Open that file to change it. */
 
   /* optional: a signature line under the letter, "" to hide it */
   signoff: "",

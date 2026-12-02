@@ -130,7 +130,10 @@
   const letterGreeting = $('letterGreeting');
   const letterBody = $('letterBody');
   const letterSignoff = $('letterSignoff');
+  const letterEnd = $('letterEnd');
   const forever = $('forever');
+  const readBar = $('readBar');
+  const scrollCue = $('scrollCue');
   const againBtn = $('againBtn');
   const musicBtn = $('musicBtn');
   const replayBtn = $('replayBtn');
@@ -778,42 +781,97 @@
     later(showLetter, 5200);
   }
 
+  /* ── scene 5 — the letter ──────────────────────────────────────────
+     It is far too long to time out paragraph by paragraph, so it is a real
+     reading surface: the section itself scrolls, and each block lights up as
+     it crosses into view. On a browser without IntersectionObserver (or with
+     motion reduced) everything is simply present, which is also what the
+     headless harness sees. */
+
+  let letterIO = null;
+
+  function buildLetter() {
+    const blocks = Array.isArray(window.LOVE_LETTER) ? window.LOVE_LETTER : [];
+    letterBody.innerHTML = '';
+    blocks.forEach(b => {
+      let el;
+      if (b.k === 'litany') {
+        el = document.createElement('ul');
+        el.className = 'litany';
+        (b.items || []).forEach((line, i) => {
+          const li = document.createElement('li');
+          li.textContent = line;
+          if (li.style) li.style.transitionDelay = Math.min(i * 80, 640) + 'ms';
+          el.appendChild(li);
+        });
+      } else {
+        el = document.createElement('p');
+        el.className = b.k === 'p' || !b.k ? 'lp' : b.k;
+        el.textContent = b.text || '';
+      }
+      letterBody.appendChild(el);
+    });
+    letterGreeting.textContent = CFG.greeting || '';
+    letterSignoff.textContent = CFG.signoff || '';
+    forever.textContent = CFG.forever || 'Forever my favourite person.';
+  }
+
+  function letterTargets() {
+    return [letterGreeting, ...letterBody.children, letterEnd, forever].filter(Boolean);
+  }
+
+  function revealAllLetter() {
+    letterTargets().forEach(el => el.classList.add('in'));
+    if (phase !== 'forever') {
+      phase = 'forever';
+      burstAt(W / 2, H * 0.42, coarse ? 12 : 22, 1.05);
+    }
+  }
+
+  function watchLetter() {
+    if (letterIO) { letterIO.disconnect(); letterIO = null; }
+    if (typeof IntersectionObserver === 'undefined' || reduceMotion) { revealAllLetter(); return; }
+
+    letterIO = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        if (e.target === letterEnd && phase !== 'forever') {
+          phase = 'forever';
+          burstAt(W / 2, H * 0.44, coarse ? 12 : 22, 1.05);
+        }
+      });
+    }, { root: finale, rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
+
+    letterTargets().forEach(el => letterIO.observe(el));
+  }
+
+  function updateProgress() {
+    const max = (finale.scrollHeight || 0) - (finale.clientHeight || 0);
+    const p = max > 8 ? clamp((finale.scrollTop || 0) / max, 0, 1) : 0;
+    if (readBar) readBar.style.transform = `scaleX(${p.toFixed(4)})`;
+    if (scrollCue && (finale.scrollTop || 0) > 40) scrollCue.classList.add('gone');
+  }
+
   function showLetter() {
     if (phase === 'letter' || phase === 'forever') return;
     phase = 'letter';
     document.body.classList.add('scene-5');
 
-    const paras = Array.isArray(CFG.letter) ? CFG.letter : [];
-    letterBody.innerHTML = '';
-    letterGreeting.textContent = CFG.greeting || '';
-
-    const inc = [];
-    if (letterGreeting.textContent) inc.push(letterGreeting);
-    paras.forEach(text => {
-      const p = document.createElement('p');
-      if (/^i love you\.?$/i.test(text.trim())) p.className = 'loud';
-      p.textContent = text;
-      letterBody.appendChild(p);
-      inc.push(p);
-    });
-    if (CFG.signoff) {
-      letterSignoff.textContent = CFG.signoff;
-      inc.push(letterSignoff);
-    } else {
-      letterSignoff.textContent = '';
+    buildLetter();
+    if (finale.scrollTo) {
+      try { finale.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { finale.scrollTop = 0; }
     }
-
-    inc.forEach((el, i) => later(() => el.classList.add('in'), 350 + i * 900));
     later(() => {
-      forever.textContent = CFG.forever || 'Forever my favourite person.';
-      forever.classList.add('in');
-      phase = 'forever';
-      // small screens: make sure the last line is actually on screen
-      if (letterBlock.scrollHeight > letterBlock.clientHeight + 8) {
-        letterBlock.scrollTo({ top: letterBlock.scrollHeight, behavior: 'smooth' });
-      }
-      burstAt(W / 2, H * 0.42, coarse ? 12 : 22, 1.1);
-    }, 350 + inc.length * 900 + 700);
+      watchLetter();
+      updateProgress();
+      if (scrollCue) scrollCue.classList.add('show');
+      // belt and braces: if nothing has lit up after a few seconds (an old
+      // browser, or an observer that never fired), show the whole letter
+      later(() => {
+        if (!letterGreeting.classList.contains('in')) revealAllLetter();
+      }, 2600);
+    }, 80);
   }
 
   function replay() {
@@ -826,15 +884,16 @@
     document.body.classList.remove('scene-4', 'scene-5');
     finale.classList.remove('show');
     finale.setAttribute('aria-hidden', 'true');
-    forever.classList.remove('in');
-    letterGreeting.classList.remove('in');
-    letterSignoff.classList.remove('in');
-    [...letterBody.children].forEach(p => p.classList.remove('in'));
+    [letterGreeting, letterSignoff, letterEnd, forever, ...letterBody.children]
+      .forEach(el => el.classList.remove('in'));
+    if (letterIO) { letterIO.disconnect(); letterIO = null; }
+    if (scrollCue) scrollCue.classList.remove('show', 'gone');
+    if (readBar) readBar.style.transform = 'scaleX(0)';
     orbitEls.forEach(el => { el.classList.remove('in', 'dim'); });
     hint.classList.remove('fade');
     particles.length = 0;
-    if (letterBlock.scrollTo) {
-      try { letterBlock.scrollTo({ top: 0 }); } catch (e) { letterBlock.scrollTop = 0; }
+    if (finale.scrollTo) {
+      try { finale.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { finale.scrollTop = 0; }
     }
 
     cells.forEach(c => { c.arrived = false; });
@@ -844,6 +903,10 @@
     later(() => replayBtn.classList.remove('spin'), 900);
     later(onRevealed, 1000 + (0.55 + ASSY_SPAN) * 1000);
   }
+
+  /* scrolling the finale drives the hairline progress bar at the top of the
+     screen; passive, because this runs on every scroll frame on a phone */
+  finale.addEventListener('scroll', updateProgress, { passive: true });
 
   /* ── audio ─────────────────────────────────────────────────────────── */
   let fadeTimer = null;
