@@ -220,7 +220,10 @@ instead of fading, and the portrait drifts 52px across the whole letter for a
 little depth. All of it is off under reduced motion.
 
 **Live.** White hearts drift from the first frame — thicker while the invitation
-is on screen (up to ~180), thinning out once she starts so the portrait stays the subject.
+is on screen (up to ~260 on a desktop, 110 on a phone), thinning to ~130 during the
+portrait and ~150 over the letter. Some of them rise; about one in five drifts
+*across* the screen instead, which is what makes the field feel like it is moving
+through the page. A few are very large and very faint — bokeh, for depth.
 Each one has its own lateral sway, size pulse and lifespan, and a few large faint
 ones sit behind the rest for depth. Then: a heartbeat that scales the whole
 portrait by less than half a percent, and the assembly's own particles.

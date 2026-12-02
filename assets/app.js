@@ -392,65 +392,119 @@
      thicker while the invitation is on screen, then thin out to a drift so
      the portrait stays the subject. */
   function makeHeart(opts) {
-    const big = opts && opts.big;
+    const big = !!(opts && opts.big);
+    const huge = !!(opts && opts.huge);
     const base = Math.max(9, cellH * 1.4);
     return {
       x: (opts && opts.x != null) ? opts.x : rand(0, W),
       y: (opts && opts.y != null) ? opts.y : H + rand(10, 60),
-      vx: (opts && opts.vx != null) ? opts.vx : rand(-7, 7),
-      vy: (opts && opts.vy != null) ? opts.vy : rand(-38, -13),
-      size: big ? rand(1.9, 3.6) * base : rand(0.6, 1.6) * base,
-      glyph: big
-        ? (Math.random() < 0.5 ? '♥' : '♡')
+      vx: (opts && opts.vx != null) ? opts.vx : rand(-9, 9),
+      vy: (opts && opts.vy != null) ? opts.vy
+        : huge ? rand(-13, -5)
+        : big ? rand(-30, -10)
+        : rand(-46, -14),
+      size: huge ? rand(4.2, 7.4) * base
+        : big ? rand(1.9, 3.6) * base
+        : rand(0.6, 1.7) * base,
+      glyph: huge ? '♡'
+        : big ? (Math.random() < 0.5 ? '♥' : '♡')
         : ['♥', '♡', '✦', '✧'][Math.floor(Math.random() * 4)],
       color: INK,
-      alpha: big ? rand(0.07, 0.16) : rand(0.20, 0.58),
+      alpha: huge ? rand(0.03, 0.07)
+        : big ? rand(0.08, 0.18)
+        : rand(0.22, 0.62),
       rot: rand(-0.25, 0.25),
-      vr: rand(-0.35, 0.35),
+      vr: rand(-0.3, 0.3),
       // a slow lateral sway and a slow size pulse — this is what makes it
       // feel alive rather than like things on rails
-      sway: rand(6, 24),
-      swayF: rand(0.35, 1.05),
+      sway: huge ? rand(20, 46) : rand(6, 26),
+      swayF: rand(0.3, 1.05),
       swayP: rand(0, TAU),
       pulseF: rand(0.6, 1.9),
-      pulseA: big ? rand(0.03, 0.08) : rand(0.07, 0.18),
+      pulseA: huge ? rand(0.02, 0.05)
+        : big ? rand(0.03, 0.09)
+        : rand(0.08, 0.20),
       life: 0,
-      ttl: big ? rand(18, 32) : rand(9, 20),
+      ttl: huge ? rand(30, 55)
+        : big ? rand(18, 34)
+        : rand(9, 21),
       kind: 'ambient',
     };
   }
 
+  /* some hearts don't rise — they drift across the screen, left to right or
+     right to left, at a height of their own choosing. This is what makes the
+     field feel like it is moving through the page rather than out of it. */
+  function makeFlowHeart() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const speed = rand(26, 64);
+    const h = makeHeart({
+      x: dir > 0 ? -26 : W + 26,
+      y: rand(H * 0.04, H * 0.96),
+      vx: dir * speed,
+      vy: rand(-6, 2),
+      big: Math.random() < 0.28,
+    });
+    h.kind = 'flow';
+    h.ttl = Math.min(44, (W + 60) / speed * rand(0.85, 1.1));
+    h.sway = rand(2, 10);
+    h.rot = rand(-0.2, 0.2);
+    return h;
+  }
+
+  function countHuge() {
+    let n = 0;
+    for (const p of particles) if (p.glyph === '♡' && p.size > 30) n++;
+    return n;
+  }
+
+  /* The whole page is a heart field. It is thickest while the invitation is on
+     screen, a little thinner once the portrait takes over — and thinner again
+     over the letter, where the words have to win. */
   function spawnAmbient(dt) {
     if (reduceMotion) return;
     const intro = !started;
-    const cap = coarse ? (intro ? 70 : 44) : (intro ? 180 : 104);
-    const rate = intro ? (coarse ? 9 : 18) : (coarse ? 2.6 : 4.6);
-    const want = Math.min(3, 1 + Math.floor(dt * rate));   // catch up on slow frames
-    let made = 0;
+    const letter = document.body.classList.contains('scene-5');
+    const cap = coarse
+      ? (intro ? 110 : letter ? 74 : 66)
+      : (intro ? 260 : letter ? 150 : 132);
+    const rate = intro ? (coarse ? 12 : 26) : (coarse ? 3.4 : 6.6);
+    const want = Math.min(4, 1 + Math.floor(dt * rate));   // catch up on slow frames
+    const room = particles.length < cap;
+    if (!room) return;
     for (let i = 0; i < want; i++) {
       if (particles.length >= cap) break;
       if (Math.random() > dt * rate / want) continue;
-      particles.push(makeHeart({ big: Math.random() < 0.20 }));
-      made++;
+      const r = Math.random();
+      if (r > 0.80) { particles.push(makeFlowHeart()); continue; }
+      const huge = r < 0.06 && countHuge() < (coarse ? 5 : 11);
+      particles.push(makeHeart({ huge, big: !huge && r < 0.30 }));
     }
   }
 
-  /* the page opens with a soft puff of hearts from the lower half */
+  /* the page opens already full of hearts — seeded across the whole screen so
+     the first frame is alive rather than empty at the top */
   function welcomeHearts() {
     if (reduceMotion) return;
-    const n = coarse ? 34 : 62;
+    const n = coarse ? 48 : 104;
     for (let i = 0; i < n; i++) {
       const h = makeHeart({
-        x: rand(W * 0.12, W * 0.88),
-        y: rand(H * 0.58, H * 1.02),
+        x: rand(0, W),
+        y: rand(-H * 0.1, H * 1.02),
         vx: rand(-26, 26),
-        vy: rand(-62, -16),
-        big: Math.random() < 0.12,
+        vy: rand(-62, -12),
+        huge: i < (coarse ? 3 : 7),
+        big: Math.random() < 0.2,
       });
-      h.life = -rand(0, 1.2);        // staggered, so they don't all pulse together
-      h.ttl = rand(10, 22);
-      h.alpha *= 0.9;
+      h.life = rand(0, 2.4);          // staggered, so they don't all pulse together
+      h.alpha *= rand(0.6, 1);
       particles.push(h);
+    }
+    for (let i = 0; i < (coarse ? 6 : 14); i++) {
+      const f = makeFlowHeart();
+      f.x = rand(0, W);
+      f.life = rand(0, f.ttl * 0.5);
+      particles.push(f);
     }
   }
 
@@ -482,7 +536,7 @@
       const p = particles[i];
       p.life += dt;
       if (p.life > p.ttl || p.y < -90) { particles.splice(i, 1); continue; }
-      p.vy += (p.kind === 'trail' ? 22 : -2.5) * dt;
+      p.vy += (p.kind === 'trail' ? 22 : p.kind === 'flow' ? 0 : -2.5) * dt;
       p.vx *= (1 - 1.05 * dt);
       p.x += p.vx * dt;
       if (p.sway) p.x += Math.sin(p.life * p.swayF + p.swayP) * p.sway * dt;
@@ -496,7 +550,7 @@
     for (const p of particles) {
       const k = p.life / p.ttl;
       let a = p.alpha;
-      if (p.kind === 'ambient') a *= Math.sin(Math.PI * k);
+      if (p.kind === 'ambient' || p.kind === 'flow') a *= Math.sin(Math.PI * k);
       else a *= (1 - Math.pow(k, 1.7));
       if (a <= 0.004) continue;
 
