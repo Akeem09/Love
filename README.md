@@ -147,14 +147,30 @@ read from that one list.
 
 ## 5 · Music
 
-Drop an mp3 into `assets/` and point at it:
+The site ships silent, and stays silent until she taps **Open your surprise** —
+music never autoplays, and the ♪ button only exists once there is a file.
+
+**Putting the file in, without a terminal.** On GitHub, open the repo, switch the
+branch selector to `arena/769b41d3-love` (that is the branch Pages publishes —
+a file added to `main` will not appear on the site), open the `assets/music`
+folder, then **Add file → Upload files**, drag the mp3 in, and commit.
+
+Name it `song.mp3`. No spaces, no capitals — a path that does not match the file
+exactly fails silently.
+
+**Then point at it**, in `assets/config.js`:
 
 ```js
-musicFile: "assets/song.mp3",
+musicFile: "assets/music/song.mp3",
 ```
 
-The ♪ button appears only when there is a file. Music never autoplays before a
-click, and if the file is missing or blocked the rest of the page is unaffected.
+Uploading to the wrong branch is the one mistake that looks like the upload
+worked. If you are unsure, say so and the file can be moved and wired up from
+here.
+
+Limits worth knowing: the GitHub web uploader caps a file at 25 MB, and the repo
+should stay under 1 GB. A three-minute track at 128 kbps is roughly 3 MB, which
+is also about as much as is kind to her phone over mobile data.
 
 ---
 

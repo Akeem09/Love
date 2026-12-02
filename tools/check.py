@@ -66,6 +66,11 @@ try:
         mf = re.search(r'musicFile:\s*"([^"]*)"', cfg)
         if not mf or not mf.group(1).strip():
             notes.append("no song set (musicFile is empty) — the ♪ button is hidden")
+            stray = [f for f in sorted(os.listdir(os.path.join(ROOT, "assets", "music")))
+                     if f.lower().endswith((".mp3", ".m4a", ".wav", ".ogg"))] \
+                if os.path.isdir(os.path.join(ROOT, "assets", "music")) else []
+            if stray:
+                notes.append(f"…but assets/music holds {', '.join(stray)} — point musicFile at it")
         else:
             path = os.path.join(ROOT, mf.group(1))
             if not os.path.exists(path):
