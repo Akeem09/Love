@@ -59,7 +59,7 @@ body {
 /* the portrait is never filtered or tinted; when the letter arrives it simply
    fades back into the black */
 body.scene-4 #stage { opacity: 0.42; }
-body.scene-5 #stage { opacity: 0.15; }
+body.scene-5 #stage { opacity: 0.20; }
 
 /* Nothing is laid over the portrait. While she is the whole screen this is
    transparent; it only becomes a scrim once the letter needs something to sit
@@ -71,7 +71,7 @@ body.scene-5 #stage { opacity: 0.15; }
   pointer-events: none;
   opacity: 0;
   background:
-    radial-gradient(ellipse 70% 66% at 50% 50%, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.46) 55%, rgba(0, 0, 0, 0.82) 100%);
+    radial-gradient(ellipse 70% 66% at 50% 50%, rgba(0, 0, 0, 0.54) 0%, rgba(0, 0, 0, 0.44) 55%, rgba(0, 0, 0, 0.82) 100%);
   transition: opacity 1.8s var(--ease);
 }
 
@@ -696,7 +696,7 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
   body.scene-5 .finale-head { padding: 10vh 0 2.6rem; }
   .hint { font-size: 0.5rem; letter-spacing: 0.26em; }
   .orbit { display: none; }   /* the portrait keeps the whole screen on a phone */
-  body.scene-5 #stage { opacity: 0.10; }
+  body.scene-5 #stage { opacity: 0.16; }
 }
 
 @media (max-height: 620px) {
