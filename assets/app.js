@@ -846,6 +846,53 @@
     letterTargets().forEach(el => letterIO.observe(el));
   }
 
+  /* Reading light.
+     Every block is dimmed by how far it is from a focus line about 40% down
+     the screen; the block she is actually reading sits at full brightness and
+     everything above and below falls back. Long paragraphs straddle the line,
+     so they stay lit for their whole length. Reads first, then writes, so the
+     browser only lays out once per frame. */
+  let scrollQueued = false;
+
+  function queueScrollFx() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(applyScrollFx);
+  }
+
+  function applyScrollFx() {
+    scrollQueued = false;
+    updateProgress();
+    if (reduceMotion || !document.body.classList.contains('scene-5')) return;
+
+    const cH = finale.clientHeight || H;
+    if (!cH) return;
+    const line = cH * 0.40;
+    const fTop = finale.getBoundingClientRect().top;
+
+    const items = letterTargets();
+    const spans = items.map(el => {
+      const r = el.getBoundingClientRect();
+      return [r.top - fTop, r.bottom - fTop];
+    });
+
+    items.forEach((el, i) => {
+      const [top, bottom] = spans[i];
+      let dist = 0;
+      if (top > line) dist = top - line;
+      else if (bottom < line) dist = line - bottom;
+      const t = clamp(1 - dist / (cH * 0.55), 0, 1);
+      const focus = (0.34 + 0.66 * t).toFixed(3);
+      if (el.style && el.style.setProperty) el.style.setProperty('--focus', focus);
+      else if (el.style) el.style.opacity = String(focus);
+    });
+
+    // the portrait drifts a little behind the text — depth without motion
+    const max = (finale.scrollHeight || 0) - cH;
+    const p = max > 8 ? clamp((finale.scrollTop || 0) / max, 0, 1) : 0;
+    canvas.style.transform = `translate3d(0, ${(p * 52 - 26).toFixed(1)}px, 0) scale(1.03)`;
+  }
+
   function updateProgress() {
     const max = (finale.scrollHeight || 0) - (finale.clientHeight || 0);
     const p = max > 8 ? clamp((finale.scrollTop || 0) / max, 0, 1) : 0;
@@ -864,7 +911,7 @@
     }
     later(() => {
       watchLetter();
-      updateProgress();
+      applyScrollFx();
       if (scrollCue) scrollCue.classList.add('show');
       // belt and braces: if nothing has lit up after a few seconds (an old
       // browser, or an observer that never fired), show the whole letter
@@ -889,6 +936,7 @@
     if (letterIO) { letterIO.disconnect(); letterIO = null; }
     if (scrollCue) scrollCue.classList.remove('show', 'gone');
     if (readBar) readBar.style.transform = 'scaleX(0)';
+    canvas.style.transform = '';
     orbitEls.forEach(el => { el.classList.remove('in', 'dim'); });
     hint.classList.remove('fade');
     particles.length = 0;
@@ -906,7 +954,7 @@
 
   /* scrolling the finale drives the hairline progress bar at the top of the
      screen; passive, because this runs on every scroll frame on a phone */
-  finale.addEventListener('scroll', updateProgress, { passive: true });
+  finale.addEventListener('scroll', queueScrollFx, { passive: true });
 
   /* ── audio ─────────────────────────────────────────────────────────── */
   let fadeTimer = null;
