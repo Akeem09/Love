@@ -116,10 +116,35 @@ body.started .intro {
   animation: lineIn 2.4s var(--ease) forwards;
 }
 
-.intro-line:nth-child(1) { animation-delay: 0.6s; }
-.intro-line:nth-child(2) { animation-delay: 2.9s; }
+#introLine1 { animation-delay: 0.7s; }
+#introLine2 { animation-delay: 2.9s; }
 
-.intro-line:last-of-type { color: rgba(255, 255, 255, 0.62); font-style: italic; }
+#introLine2 { color: rgba(255, 255, 255, 0.62); font-style: italic; }
+
+/* the date, standing above the invitation: bold, widely tracked, and a hair of
+   gold beneath it so it reads as a stamp rather than a caption */
+.intro-date {
+  margin: 0 0 2.5rem;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(1.05rem, 2.4vw, 1.52rem);
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.96);
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(4px);
+  animation: lineIn 2.2s var(--ease) 0.15s forwards;
+}
+
+.intro-date::after {
+  content: "";
+  display: block;
+  width: 2.8rem;
+  height: 1px;
+  margin: 1.35rem auto 0;
+  background: linear-gradient(90deg, transparent, rgba(214, 179, 106, 0.8), transparent);
+}
 
 .open-btn {
   margin-top: 2.6rem;
@@ -686,6 +711,7 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
 
 @media (max-width: 720px) {
   .intro-line { font-size: clamp(1.1rem, 5.2vw, 1.5rem); line-height: 1.7; }
+  .intro-date { font-size: 1.02rem; letter-spacing: 0.16em; margin-bottom: 2rem; }
   .finale-title { letter-spacing: 0.1em; }
   .finale { padding: 0 1.5rem; }
   .letter-body .lp { font-size: 1.12rem; line-height: 1.88; font-weight: 400; }
@@ -713,7 +739,7 @@ body.scene-4 .hint, body.scene-5 .hint { opacity: 0; }
   .greeting, .letter-body .beat, .letter-body .big,
   .letter-body .refrain, .letter-body .final-line { clip-path: none; }
   #stage { transform: none !important; }
-  .intro-line, .open-btn, .intro-fine { animation-duration: 0.6s; animation-delay: 0s !important; }
+  .intro-line, .intro-date, .open-btn, .intro-fine { animation-duration: 0.6s; animation-delay: 0s !important; }
   .finale-title span { animation-duration: 0.01s !important; animation-delay: 0s !important; }
   * { scroll-behavior: auto; }
 }

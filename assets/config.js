@@ -12,7 +12,7 @@ window.LOVE_CONFIG = {
 
   /* scene 4 — the birthday card */
   finaleTitle: "Happy Birthday",
-  finaleSub: "Happy Birthday, my favourite person.",
+  finaleSub: "You Are THE BESTTTTTTT❤",
 
   /* scene 5 — the letter itself lives in assets/letter.js, because it is
      long and each block has its own typography. Open that file to change it. */
@@ -21,7 +21,7 @@ window.LOVE_CONFIG = {
   signoff: "",
 
   /* the last thing on the page */
-  forever: "Mine Forever❤",
+  forever: "Yours Forever❤",
 
   /* music: drop an mp3 in assets/ and write its path here,
      e.g. "assets/song.mp3"  ·  leave "" for silence */
